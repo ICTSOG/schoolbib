@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="nl-BE">
+<html lang="nl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Schoolbibliotheek – Aanmelden</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
   <link rel="stylesheet" href="css/style.css">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
@@ -12,34 +14,39 @@
     <div class="login-header">
       <div class="logo-circle">📚</div>
       <h1>Schoolbibliotheek</h1>
-      <p>Kies hoe je wil aanmelden</p>
+      <p style="color:var(--muted);margin:6px 0 0;">Kies hoe je wil aanmelden</p>
     </div>
 
-    <div style="display:flex;gap:8px;margin-bottom:18px;">
-      <button id="tabLeerling" class="btn btn-primary" style="flex:1;">🧒 Leerling</button>
-      <button id="tabPersoneel" class="btn btn-outline" style="flex:1;">👩‍🏫 Personeel</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;">
+      <button id="tabLeerling" type="button" class="btn btn-primary">🎒 Leerling</button>
+      <button id="tabPersoneel" type="button" class="btn btn-outline">👩‍🏫 Personeel</button>
     </div>
 
-    <!-- Leerling QR-login -->
+    <!-- Paneel: Leerling (QR-pasje) -->
     <section id="panelLeerling" class="form-stack">
-      <p style="margin:0;text-align:center;color:var(--muted);">Scan je bib-pasje om je boeken te zien!</p>
-      <button id="btnStartQrLogin" type="button" class="btn btn-primary btn-lg">📷 Scan mijn pasje</button>
+      <button id="btnStartQrLogin" type="button" class="btn btn-primary btn-lg">📷 Scan jouw QR-pasje</button>
       <div id="qrLoginReader" hidden></div>
+
       <details style="margin-top:8px;">
-        <summary style="cursor:pointer;font-size:13px;color:var(--muted);">Of typ je code in</summary>
-        <div style="display:flex;gap:8px;margin-top:8px;">
-          <input id="manualSchoolId" placeholder="School-ID" value="school-gent-1" style="width:45%;">
-          <input id="manualQrCode" placeholder="Code op pasje" style="flex:1;">
+        <summary style="cursor:pointer;color:var(--muted);font-size:14px;">Code handmatig intypen</summary>
+        <div class="form-stack" style="margin-top:10px;">
+          <label>School-ID
+            <input id="manualSchoolId" placeholder="bv. school-gent-1">
+          </label>
+          <label>Persoonlijke code op je pasje
+            <input id="manualQrCode" placeholder="bv. SB-4A-...">
+          </label>
+          <button id="btnManualQrLogin" type="button" class="btn btn-outline">Aanmelden met code</button>
         </div>
-        <button id="btnManualQrLogin" type="button" class="btn btn-outline" style="width:100%;margin-top:8px;">Start</button>
       </details>
+
       <p id="qrError" class="error-msg" hidden></p>
     </section>
 
-    <!-- Personeel login -->
+    <!-- Paneel: Personeel (e-mail + wachtwoord) -->
     <form id="loginForm" class="form-stack" hidden>
       <label>E-mailadres
-        <input type="email" id="email" required placeholder="naam@school.be" autocomplete="email">
+        <input type="email" id="email" required placeholder="naam@school.be" autocomplete="username">
       </label>
       <label>Wachtwoord
         <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
@@ -49,6 +56,4 @@
     </form>
   </main>
 
-  <script type="module" src="js/auth.js"></script>
-</body>
-</html>
+  <script type="module

@@ -14,7 +14,7 @@ export function setupAdminUI(schoolId, schoolInfo, containerEl, onLayoutUpdated)
           <h3>🏫 School & Layout</h3>
           <form id="adminSchoolForm" class="form-stack">
             <label>Schoolnaam <input id="admNaam" value="${schoolInfo.naam || ''}"></label>
-            <label>Logo URL <input id="admLogo" value="${schoolInfo.logoUrl || ''}" placeholder="https://..."></label>
+            <label>Logo URL <input id="admLogo" value="${schoolInfo.logoUrl || ''}" placeholder="https://... of img/logo.png"></label>
             <label>Uitleentermijn (dagen) <input id="admTermijn" type="number" value="${schoolInfo.uitleentermijnDagen || 14}"></label>
             <label>Max. boeken per leerling <input id="admMax" type="number" value="${schoolInfo.maxBoekenPerLeerling || 2}"></label>
             <label>Hoofdkleur <input id="admKleur" type="color" value="${layout.kleur || '#2563eb'}"></label>
@@ -94,7 +94,7 @@ export function setupAdminUI(schoolId, schoolInfo, containerEl, onLayoutUpdated)
       const blob = new Blob([JSON.stringify({ schoolInfo, books, students, loans, reviews }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `backup-schoolbib-${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `backup-schoolbib-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     };
 
@@ -104,7 +104,7 @@ export function setupAdminUI(schoolId, schoolInfo, containerEl, onLayoutUpdated)
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(books), 'Boeken');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(students), 'Leerlingen');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(loans), 'Uitleningen');
-      XLSX.writeFile(wb, `export-schoolbib-${new Date().toISOString().slice(0,10)}.xlsx`);
+      XLSX.writeFile(wb, `export-schoolbib-${new Date().toISOString().slice(0, 10)}.xlsx`);
     };
 
     containerEl.querySelectorAll('[data-del-rev]').forEach(btn => {

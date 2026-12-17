@@ -1,1 +1,54 @@
-{\rtf1}
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schoolbibliotheek – Aanmelden</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="login-header">
+      <div class="logo-circle">📚</div>
+      <h1>Schoolbibliotheek</h1>
+      <p>Kies hoe je wil aanmelden</p>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:18px;">
+      <button id="tabLeerling" class="btn btn-primary" style="flex:1;">🧒 Leerling</button>
+      <button id="tabPersoneel" class="btn btn-outline" style="flex:1;">👩‍🏫 Personeel</button>
+    </div>
+
+    <!-- Leerling QR-login -->
+    <section id="panelLeerling" class="form-stack">
+      <p style="margin:0;text-align:center;color:var(--muted);">Scan je bib-pasje om je boeken te zien!</p>
+      <button id="btnStartQrLogin" type="button" class="btn btn-primary btn-lg">📷 Scan mijn pasje</button>
+      <div id="qrLoginReader" hidden></div>
+      <details style="margin-top:8px;">
+        <summary style="cursor:pointer;font-size:13px;color:var(--muted);">Of typ je code in</summary>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <input id="manualSchoolId" placeholder="School-ID" value="school-gent-1" style="width:45%;">
+          <input id="manualQrCode" placeholder="Code op pasje" style="flex:1;">
+        </div>
+        <button id="btnManualQrLogin" type="button" class="btn btn-outline" style="width:100%;margin-top:8px;">Start</button>
+      </details>
+      <p id="qrError" class="error-msg" hidden></p>
+    </section>
+
+    <!-- Personeel login -->
+    <form id="loginForm" class="form-stack" hidden>
+      <label>E-mailadres
+        <input type="email" id="email" required placeholder="naam@school.be" autocomplete="email">
+      </label>
+      <label>Wachtwoord
+        <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
+      </label>
+      <button type="submit" class="btn btn-primary btn-lg">Aanmelden</button>
+      <p id="loginError" class="error-msg" hidden></p>
+    </form>
+  </main>
+
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

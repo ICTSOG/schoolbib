@@ -1,1 +1,164 @@
-{\rtf1}
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mijn Schoolbibliotheek</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" style="background:#dbeafe;">
+    <div class="brand">
+      <div class="logo-circle" style="width:46px;height:46px;font-size:26px;margin:0;background:#fff;">🧒</div>
+      <div>
+        <h1 id="helloStudent">Hallo!</h1>
+        <small id="studentClass">Klas ...</small>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnTabBoeken" class="btn btn-primary btn-lg">📚 Boeken zoeken</button>
+      <button id="btnTabMijn" class="btn btn-outline btn-lg">🎒 Mijn boeken</button>
+      <button id="btnStudentLogout" class="btn btn-outline">Afmelden</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Tab: Boeken zoeken & reserveren -->
+    <section id="secBoeken">
+      <div class="toolbar">
+        <input id="studentSearch" class="search-input" type="search" placeholder="Typ een titel, schrijver of thema..." style="font-size:18px;padding:14px;">
+      </div>
+      <div id="studentBooksGrid" class="books-grid"></div>
+    </section>
+
+    <!-- Tab: Mijn boeken & historiek -->
+    <section id="secMijn" hidden>
+      <h2>📖 Nu bij mij</h2>
+      <div id="myActiveLoans" class="books-list" style="margin-bottom:24px;"></div>
+
+      <h2>⏳ Mijn reservaties</h2>
+      <div id="myReservations" class="books-list" style="margin-bottom:24px;"></div>
+
+      <h2>✅ Al gelezen (historiek)</h2>
+      <div id="myHistory" class="books-list"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { requireStudentAuth, logout } from './js/auth.js';
+    import { fetchBooks, fetchLoansByStudent, createReservation, returnLoan, cancelReservation } from './js/db.js';
+
+    const $ = id => document.getElementById(id);
+    let student = null;
+    let books = [];
+    let myLoans = [];
+
+    async function init() {
+      student = await requireStudentAuth();
+      if (!student) return;
+      $('helloStudent').textContent = `Hallo ${student.naam}!`;
+      $('studentClass').textContent = `Klas ${student.klas}`;
+
+      $('btnStudentLogout').onclick = logout;
+      $('btnTabBoeken').onclick = () => {
+        $('secBoeken').hidden = false; $('secMijn').hidden = true;
+        $('btnTabBoeken').className = 'btn btn-primary btn-lg';
+        $('btnTabMijn').className = 'btn btn-outline btn-lg';
+      };
+      $('btnTabMijn').onclick = () => {
+        $('secBoeken').hidden = true; $('secMijn').hidden = false;
+        $('btnTabMijn').className = 'btn btn-primary btn-lg';
+        $('btnTabBoeken').className = 'btn btn-outline btn-lg';
+        renderMyBooks();
+      };
+      $('studentSearch').oninput = renderBooks;
+
+      await reload();
+    }
+
+    async function reload() {
+      [books, myLoans] = await Promise.all([
+        fetchBooks(student.schoolId),
+        fetchLoansByStudent(student.schoolId, student.leerlingDocId)
+      ]);
+      renderBooks();
+      renderMyBooks();
+    }
+
+    function renderBooks() {
+      const q = $('studentSearch').value.trim().toLowerCase();
+      const filtered = books.filter(b => !q || `${b.titel} ${b.auteur} ${b.thema}`.toLowerCase().includes(q));
+      $('studentBooksGrid').innerHTML = filtered.map(b => {
+        const vrij = Math.max(0, (b.aantalExemplaren || 1) - (b.uitgeleendAantal || 0));
+        const cover = b.coverUrl ? `<img class="book-cover" src="${b.coverUrl}">` : `<div class="book-cover">📘</div>`;
+        return `
+          <article class="book-card" style="cursor:default;">
+            ${cover}
+            <div class="book-info">
+              <h3 class="book-title">${b.titel}</h3>
+              <p class="book-author">${b.auteur || ''}</p>
+              <div style="margin-top:8px;">
+                ${vrij > 0
+                  ? `<span class="badge badge-ok">Vrij (${vrij})</span>`
+                  : `<button class="btn btn-primary" style="width:100%;" data-res="${b.id}">⏳ Reserveer</button>`
+                }
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      document.querySelectorAll('[data-res]').forEach(btn => {
+        btn.onclick = async () => {
+          const book = books.find(x => x.id === btn.dataset.res);
+          const pos = await createReservation(student.schoolId, book, student);
+          alert(`Gelukt! Je staat op plaats ${pos} in de wachtrij voor "${book.titel}".`);
+          await reload();
+        };
+      });
+    }
+
+    function renderMyBooks() {
+      const active = myLoans.filter(l => l.type === 'uitlening' && l.status === 'actief');
+      const res = myLoans.filter(l => l.type === 'reservatie' && l.status === 'actief');
+      const hist = myLoans.filter(l => l.status === 'teruggebracht');
+
+      const fmt = ts => ts?.toDate ? ts.toDate().toLocaleDateString('nl-BE') : '-';
+
+      $('myActiveLoans').innerHTML = active.length ? active.map(l => `
+        <div class="list-row" style="grid-template-columns:1fr auto;">
+          <div><strong>${l.boekTitel}</strong><br><small>Terugbrengen voor: ${fmt(l.vervalDatum)}</small></div>
+          <button class="btn btn-primary" data-ret="${l.id}">✅ Terugbrengen</button>
+        </div>`).join('') : '<p class="stats-line">Je hebt momenteel geen boeken geleend.</p>';
+
+      $('myReservations').innerHTML = res.length ? res.map(l => `
+        <div class="list-row" style="grid-template-columns:1fr auto;">
+          <div><strong>${l.boekTitel}</strong><br><small>Wachtrij plaats: ${l.wachtrijPositie || 1}</small></div>
+          <button class="btn btn-outline" data-can="${l.id}">Annuleer</button>
+        </div>`).join('') : '<p class="stats-line">Je hebt geen reservaties.</p>';
+
+      $('myHistory').innerHTML = hist.length ? hist.map(l => `
+        <div class="list-row" style="grid-template-columns:1fr auto;">
+          <div><strong>${l.boekTitel}</strong><br><small>Teruggebracht op: ${fmt(l.teruggebrachtOp)}</small></div>
+          <span class="badge badge-ok">Gelezen</span>
+        </div>`).join('') : '<p class="stats-line">Nog geen teruggebrachte boeken.</p>';
+
+      document.querySelectorAll('[data-ret]').forEach(btn => {
+        btn.onclick = async () => {
+          const loan = myLoans.find(x => x.id === btn.dataset.ret);
+          await returnLoan(student.schoolId, loan);
+          alert(`Bedankt! "${loan.boekTitel}" is teruggebracht.`);
+          await reload();
+        };
+      });
+      document.querySelectorAll('[data-can]').forEach(btn => {
+        btn.onclick = async () => {
+          await cancelReservation(student.schoolId, btn.dataset.can);
+          await reload();
+        };
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

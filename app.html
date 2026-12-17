@@ -7,6 +7,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2563eb">
   <link rel="stylesheet" href="css/style.css">
+
   <!-- Externe gratis bibliotheken via CDN -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -17,21 +18,22 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span style="font-size:28px;">📚</span>
+      <span class="logo">📚</span>
       <div>
-        <h1 id="schoolName">Schoolbibliotheek</h1>
-        <small id="userBadge">Laden...</small>
+        <strong id="schoolNameLabel">Schoolbibliotheek</strong>
+        <small id="userNameLabel" style="display:block;color:var(--muted);"></small>
       </div>
     </div>
+
     <div class="topbar-actions">
-      <button id="navBoeken" class="btn btn-primary">📚 Boeken</button>
-      <button id="navUitlenen" class="btn btn-outline">🔁 Uitlenen</button>
-      <button id="navLeerlingen" class="btn btn-outline">🎒 Leerlingen</button>
-      <button id="navHerinneringen" class="btn btn-outline">🔔 Meldingen</button>
-      <button id="navStats" class="btn btn-outline">📊 Cijfers</button>
-      <button id="navBeheer" class="btn btn-outline" hidden>⚙️ Beheer</button>
-      <button id="navSuperAdmin" class="btn btn-outline" hidden>🌐 Scholen</button>
-      <button id="btnLogout" class="btn btn-outline">Uitloggen</button>
+      <button id="btnNavBoeken" type="button" class="btn btn-primary btn-sm">📚 Boeken</button>
+      <button id="btnNavUitlenen" type="button" class="btn btn-outline btn-sm">🔁 Uitlenen</button>
+      <button id="btnNavLeerlingen" type="button" class="btn btn-outline btn-sm">🎒 Leerlingen</button>
+      <button id="btnNavHerinneringen" type="button" class="btn btn-outline btn-sm">⏰ Herinneringen</button>
+      <button id="btnNavStatistieken" type="button" class="btn btn-outline btn-sm">📊 Statistieken</button>
+      <button id="btnNavBeheer" type="button" class="btn btn-outline btn-sm">⚙️ Beheer</button>
+      <button id="btnNavSuperadmin" type="button" class="btn btn-outline btn-sm" hidden>🌐 Scholen</button>
+      <button id="btnLogout" type="button" class="btn btn-outline btn-sm">Uitloggen</button>
     </div>
   </header>
 
@@ -39,22 +41,39 @@
     <!-- TAB 1: BOEKEN -->
     <section id="viewBoeken">
       <div class="toolbar">
-        <div class="search-row">
-          <input id="searchInput" class="search-input" type="search" placeholder="Zoek op titel, auteur, ISBN, thema of trefwoord...">
-          <button id="btnAddBook" class="btn btn-primary">➕ Boek toevoegen</button>
-          <button id="btnImport" class="btn btn-outline">📥 Excel-import</button>
-          <button id="btnCustomFields" class="btn btn-outline" hidden>🧩 Eigen velden</button>
-          <div class="view-toggle">
-            <button id="btnViewGrid" class="btn btn-outline active" title="Raster">▦</button>
-            <button id="btnViewList" class="btn btn-outline" title="Lijst">☰</button>
-          </div>
-        </div>
-        <div class="filters-row">
-          <select id="filterGenre"><option value="">Alle genres</option></select>
-          <select id="filterThema"><option value="">Alle thema's</option></select>
-          <select id="filterAvi"><option value="">Alle AVI-/leesniveaus</option></select>
-          <select id="filterStandplaats"><option value="">Alle standplaatsen</option></select>
-          <select id="filterStatus">
-            <option value="">Alle statussen</option>
-            <option value="beschikbaar">Beschikbaar</option>
-            <option value="uitgeleend">
+        <input type="search" id="searchInput" class="search-input" placeholder="Zoek op titel, auteur, ISBN of label…">
+        <select id="filterGenre" class="select-input">
+          <option value="">Alle genres</option>
+        </select>
+        <select id="filterStatus" class="select-input">
+          <option value="">Alle statussen</option>
+          <option value="beschikbaar">Beschikbaar</option>
+          <option value="uitgeleend">Uitgeleend</option>
+          <option value="gereserveerd">Gereserveerd</option>
+        </select>
+        <button id="btnScanAdd" type="button" class="btn btn-outline">📷 Scan ISBN</button>
+        <button id="btnAddBook" type="button" class="btn btn-primary">+ Boek toevoegen</button>
+      </div>
+
+      <div id="booksGrid" class="books-grid"></div>
+      <p id="emptyState" class="empty-state" hidden>Nog geen boeken gevonden. Voeg je eerste boek toe!</p>
+    </section>
+
+    <!-- TAB 2: UITLENEN -->
+    <section id="viewUitlenen" hidden>
+      <div class="panel">
+        <h2>🔁 Uitlenen &amp; terugbrengen</h2>
+        <div id="uitlenenContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LEERLINGEN -->
+    <section id="viewLeerlingen" hidden>
+      <div class="panel">
+        <h2>🎒 Leerlingen &amp; QR-pasjes</h2>
+        <div id="leerlingenContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HERINNERINGEN -->
+    <section id

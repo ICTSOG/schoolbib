@@ -1,1 +1,14 @@
-{\rtf1}
+{
+  "name": "Schoolbibliotheek",
+  "short_name": "SchoolBib",
+  "description": "Eenvoudige en kindvriendelijke schoolbibliotheek",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#2563eb",
+  "lang": "nl-BE",
+  "icons": [
+    { "src": "img/logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

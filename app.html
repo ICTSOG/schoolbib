@@ -1,1 +1,60 @@
-{\rtf1}
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schoolbibliotheek</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Externe gratis bibliotheken via CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span style="font-size:28px;">📚</span>
+      <div>
+        <h1 id="schoolName">Schoolbibliotheek</h1>
+        <small id="userBadge">Laden...</small>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="navBoeken" class="btn btn-primary">📚 Boeken</button>
+      <button id="navUitlenen" class="btn btn-outline">🔁 Uitlenen</button>
+      <button id="navLeerlingen" class="btn btn-outline">🎒 Leerlingen</button>
+      <button id="navHerinneringen" class="btn btn-outline">🔔 Meldingen</button>
+      <button id="navStats" class="btn btn-outline">📊 Cijfers</button>
+      <button id="navBeheer" class="btn btn-outline" hidden>⚙️ Beheer</button>
+      <button id="navSuperAdmin" class="btn btn-outline" hidden>🌐 Scholen</button>
+      <button id="btnLogout" class="btn btn-outline">Uitloggen</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: BOEKEN -->
+    <section id="viewBoeken">
+      <div class="toolbar">
+        <div class="search-row">
+          <input id="searchInput" class="search-input" type="search" placeholder="Zoek op titel, auteur, ISBN, thema of trefwoord...">
+          <button id="btnAddBook" class="btn btn-primary">➕ Boek toevoegen</button>
+          <button id="btnImport" class="btn btn-outline">📥 Excel-import</button>
+          <button id="btnCustomFields" class="btn btn-outline" hidden>🧩 Eigen velden</button>
+          <div class="view-toggle">
+            <button id="btnViewGrid" class="btn btn-outline active" title="Raster">▦</button>
+            <button id="btnViewList" class="btn btn-outline" title="Lijst">☰</button>
+          </div>
+        </div>
+        <div class="filters-row">
+          <select id="filterGenre"><option value="">Alle genres</option></select>
+          <select id="filterThema"><option value="">Alle thema's</option></select>
+          <select id="filterAvi"><option value="">Alle AVI-/leesniveaus</option></select>
+          <select id="filterStandplaats"><option value="">Alle standplaatsen</option></select>
+          <select id="filterStatus">
+            <option value="">Alle statussen</option>
+            <option value="beschikbaar">Beschikbaar</option>
+            <option value="uitgeleend">

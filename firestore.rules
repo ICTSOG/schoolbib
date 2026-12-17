@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ingelogd() { return request.auth != null; }
+    function mijnDoc() { return /databases/$(database)/documents/gebruikers/$(request.auth.uid); }
+    function actief() { return ingelogd() && exists(mijnDoc()) && get(mijnDoc()).data.actief == true; }
+    function profiel() { return get(mijnDoc()).data; }
+    function eigenSchool(sid) { return actief() && profiel().schoolId == sid; }
+    function verantwoordelijke() { return actief() && profiel().rol == 'verantwoordelijke'; }
+    function personeel() { return actief() && profiel().rol in ['verantwoordelijke', 'leerkracht']; }
+    function schoolBlijftGelijk() { return request.resource.data.schoolId == resource.data.schoolId; }
+    function geldigBoek() {
+      return request.resource.data.titel is string
+        && request.resource.data.titel.size() > 0
+        && request.resource.data.titel.size() <= 250;
+    }
+
+    // Scholen: lezen binnen de eigen school; enkel de verantwoordelijke past aan (bv. extra velden).
+    // Een nieuwe school maak je (voorlopig) via de Firebase-console.
+    match /scholen/{schoolId} {
+      allow read: if eigenSchool(schoolId);
+      allow update: if verantwoordelijke() && eigenSchool(schoolId);
+    }
+
+    match /gebruikers/{uid} {
+      allow get: if ingelogd() && (request.auth.uid == uid
+                    || (personeel() && eigenSchool(resource.data.schoolId)));
+      allow list: if personeel() && eigenSchool(resource.data.schoolId);
+      allow create: if (verantwoordelijke() && eigenSchool(request.resource.data.schoolId))
+                    || (personeel() && eigenSchool(request.resource.data.schoolId)
+                        && request.resource.data.rol == 'leerling');
+      allow update: if (verantwoordelijke() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk())
+                    || (personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk()
+                        && resource.data.rol == 'leerling' && request.resource.data.rol == 'leerling');
+      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+    }
+
+    match /klassen/{id} {
+      allow read: if personeel() && eigenSchool(resource.data.schoolId);
+      allow create: if verantwoordelijke() && eigenSchool(request.resource.data.schoolId);
+      allow update: if verantwoordelijke() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+    }
+
+    match /leerlingen/{id} {
+      allow read: if (personeel() && eigenSchool(resource.data.schoolId))
+                  || (actief() && resource.data.authUid == request.auth.uid);
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+    }
+
+    // Boeken en exemplaren: iedereen van de school leest; personeel beheert.
+    match /boeken/{id} {
+      allow read: if eigenSchool(resource.data.schoolId);
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId) && geldigBoek();
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk() && geldigBoek();
+      allow delete: if personeel() && eigenSchool(resource.data.schoolId);
+    }
+    match /exemplaren/{id} {
+      allow read: if eigenSchool(resource.data.schoolId);
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if personeel() && eigenSchool(resource.data.schoolId);
+    }
+
+    // Eigen notities bij een boek: enkel personeel (leerlingen kunnen dit nooit lezen).
+    match /boekNotities/{id} {
+      allow read: if personeel() && (resource == null || eigenSchool(resource.data.schoolId));
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if personeel() && eigenSchool(resource.data.schoolId);
+    }
+
+    // Uitleningen en reservaties: personeel alles; leerling enkel de eigen.
+    // (Schrijfrechten voor leerlingen volgen in latere fasen.)
+    match /uitleningen/{id} {
+      allow read: if (personeel() && eigenSchool(resource.data.schoolId))
+                  || (actief() && eigenSchool(resource.data.schoolId)
+                      && resource.data.leerlingId == profiel().leerlingId);
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+    }
+    match /reservaties/{id} {
+      allow read: if (personeel() && eigenSchool(resource.data.schoolId))
+                  || (actief() && eigenSchool(resource.data.schoolId)
+                      && resource.data.leerlingId == profiel().leerlingId);
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if personeel() && eigenSchool(resource.data.schoolId);
+    }
+  }
+}

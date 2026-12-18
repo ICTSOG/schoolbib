@@ -9,6 +9,15 @@ service cloud.firestore {
     function eigenSchool(sid) { return actief() && profiel().schoolId == sid; }
     function verantwoordelijke() { return actief() && profiel().rol == 'verantwoordelijke'; }
     function personeel() { return actief() && profiel().rol in ['verantwoordelijke', 'leerkracht']; }
+    function leerlingIdVanMij() { return profiel().get('leerlingId', ''); }
+    function isLeerling() { return actief() && profiel().rol == 'leerling'; }
+    function eigenLeerling(d) { return isLeerling() && eigenSchool(d.schoolId) && d.leerlingId == leerlingIdVanMij(); }
+    // Een leerling mag enkel reserveren als alle exemplaren weg zijn.
+    function boekVol(boekId) {
+      let b = get(/databases/$(database)/documents/boeken/$(boekId)).data;
+      return b.schoolId == profiel().schoolId
+        && (b.aantalExemplaren - b.aantalUitgeleend - b.get('aantalKlaar', 0)) <= 0;
+    }
     function schoolBlijftGelijk() { return request.resource.data.schoolId == resource.data.schoolId; }
     function geldigBoek() {
       return request.resource.data.titel is string
@@ -38,9 +47,9 @@ service cloud.firestore {
 
     match /klassen/{id} {
       allow read: if personeel() && eigenSchool(resource.data.schoolId);
-      allow create: if verantwoordelijke() && eigenSchool(request.resource.data.schoolId);
-      allow update: if verantwoordelijke() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
-      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+      allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if personeel() && eigenSchool(resource.data.schoolId);
     }
 
     match /leerlingen/{id} {
@@ -59,7 +68,7 @@ service cloud.firestore {
       allow delete: if personeel() && eigenSchool(resource.data.schoolId);
     }
     match /exemplaren/{id} {
-      allow read: if eigenSchool(resource.data.schoolId);
+      allow read: if personeel() && eigenSchool(resource.data.schoolId);
       allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
       allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
       allow delete: if personeel() && eigenSchool(resource.data.schoolId);
@@ -73,23 +82,39 @@ service cloud.firestore {
       allow delete: if personeel() && eigenSchool(resource.data.schoolId);
     }
 
-    // Uitleningen en reservaties: personeel alles; leerling enkel de eigen.
-    // (Schrijfrechten voor leerlingen volgen in latere fasen.)
-    match /uitleningen/{id} {
-      allow read: if (personeel() && eigenSchool(resource.data.schoolId))
-                  || (actief() && eigenSchool(resource.data.schoolId)
-                      && resource.data.leerlingId == profiel().leerlingId);
+    // Geheime code achter de QR-code van een leerling: enkel personeel.
+    match /leerlingGeheimen/{id} {
+      allow read: if personeel() && (resource == null || eigenSchool(resource.data.schoolId));
       allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
       allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
       allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
     }
-    match /reservaties/{id} {
-      allow read: if (personeel() && eigenSchool(resource.data.schoolId))
-                  || (actief() && eigenSchool(resource.data.schoolId)
-                      && resource.data.leerlingId == profiel().leerlingId);
+
+    // Uitleningen: personeel beheert; leerling leest enkel de eigen en kan enkel "terugmelding" zetten.
+    match /uitleningen/{id} {
+      allow read: if (personeel() && eigenSchool(resource.data.schoolId)) || eigenLeerling(resource.data);
       allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
+      allow update: if (personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk())
+                    || (eigenLeerling(resource.data) && resource.data.status == 'uit'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terugmelding'])
+                        && request.resource.data.terugmelding == request.time);
+      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+    }
+
+    // Reservaties (id = boekId_leerlingId): personeel beheert; leerling maakt en annuleert enkel de eigen.
+    match /reservaties/{id} {
+      allow read: if (personeel() && (resource == null || eigenSchool(resource.data.schoolId)))
+                  || (resource != null && eigenLeerling(resource.data));
+      allow create: if (personeel() && eigenSchool(request.resource.data.schoolId))
+                    || (eigenLeerling(request.resource.data)
+                        && request.resource.data.status == 'wachtend'
+                        && request.resource.data.datum == request.time
+                        && request.resource.data.keys().hasOnly(['schoolId', 'boekId', 'boekTitel', 'leerlingId', 'leerlingNaam', 'klasNaam', 'datum', 'status'])
+                        && id == request.resource.data.boekId + '_' + request.resource.data.leerlingId
+                        && boekVol(request.resource.data.boekId));
       allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
-      allow delete: if personeel() && eigenSchool(resource.data.schoolId);
+      allow delete: if (personeel() && eigenSchool(resource.data.schoolId))
+                    || (eigenLeerling(resource.data) && resource.data.status == 'wachtend');
     }
   }
 }

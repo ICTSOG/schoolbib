@@ -21,7 +21,7 @@ export const splitLijst = (s) => [...new Set(String(s ?? "").split(/[,;\n]/).map
 export const uniek = (a) => [...new Set(a)];
 export const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "veld";
 export const sterren = (n) => "★".repeat(Math.round(n || 0)) + "☆".repeat(5 - Math.round(n || 0));
-export const beschikbaar = (b) => (b.aantalExemplaren || 0) - (b.aantalUitgeleend || 0);
+export const beschikbaar = (b) => (b.aantalExemplaren || 0) - (b.aantalUitgeleend || 0) - (b.aantalKlaar || 0);
 
 export function foutTekst(e) {
   const c = e?.code || "";
@@ -37,4 +37,21 @@ export function melding(tekst, type = "ok") {
   d.className = "toast " + type;
   clearTimeout(melding.t);
   melding.t = setTimeout(() => { d.className = "toast weg"; }, 4500);
+}
+
+export const tijdMs = (t) => t?.toMillis?.() ?? 0;
+export function datumTekst(t) {
+  const d = t?.toDate ? t.toDate() : t instanceof Date ? t : null;
+  return d ? d.toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "";
+}
+export const teLaat = (l) => l.status === "uit" && tijdMs(l.vervaldatum) > 0 && tijdMs(l.vervaldatum) < Date.now();
+
+export function laadScript(url, klaar) {
+  return new Promise((ok, mis) => {
+    if (klaar()) return ok();
+    const s = document.createElement("script");
+    s.src = url; s.onload = ok;
+    s.onerror = () => mis(new Error("Een onderdeel kon niet geladen worden. Controleer je internet."));
+    document.head.appendChild(s);
+  });
 }

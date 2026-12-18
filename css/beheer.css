@@ -68,3 +68,21 @@ table.lijst { width: 100%; border-collapse: collapse; background: #fff; }
 .dialoog video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000; border-radius: 16px; }
 .hint { color: #666; }
 @media (prefers-reduced-motion: no-preference) { .boekkaart { transition: border-color .15s; } }
+
+/* fase 2 */
+.nav .meer { position: relative; }
+.nav .meer summary { cursor: pointer; padding: .5rem .8rem; font-weight: 700; list-style: none; }
+.nav .meer-lijst { position: absolute; right: 0; top: 100%; background: #fff; border: 3px solid var(--rand); border-radius: 14px; padding: .4rem; display: flex; flex-direction: column; min-width: 220px; z-index: 20; }
+.tabs { display: flex; gap: .5rem; margin: .5rem 0 1rem; }
+.tab { flex: 1; min-height: 56px; font: inherit; font-weight: 700; font-size: 1.1rem; border: 3px solid var(--rand); border-radius: 16px; background: #fff; cursor: pointer; }
+.tab.actief { background: var(--blauw); border-color: var(--blauw); color: #fff; }
+.leerlingkaart { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: .6rem 1rem; margin-bottom: .8rem; }
+.leerlingkaart .knop { margin-left: auto; }
+.kieslijst { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 1rem; }
+.kies { text-align: left; font: inherit; padding: .7rem 1rem; border: 3px solid var(--rand); border-radius: 14px; background: #fff; cursor: pointer; }
+.kies:hover { border-color: var(--blauw); }
+.vinklijst { background: #fff; border: 3px solid var(--rand); border-radius: 14px; padding: .6rem 1rem; max-height: 320px; overflow-y: auto; }
+.vink { display: flex; align-items: center; gap: .5rem; font-weight: 400; padding: .2rem 0; }
+.balk.twee { grid-template-columns: 1fr auto; } .balk.een { grid-template-columns: 1fr; }
+.reskaart { background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: 0 1rem .6rem; margin-bottom: 1rem; }
+.reserveer { margin: 1rem 0; }

@@ -6,20 +6,35 @@
   <meta name="referrer" content="no-referrer">
   <title>Bibliotheek – aanmelden</title>
   <link rel="stylesheet" href="css/basis.css">
+  <link rel="stylesheet" href="css/beheer.css">
 </head>
 <body>
   <main class="pagina smal">
     <div class="kaart">
       <h1>📚 Onze bibliotheek</h1>
-      <p>Aanmelden voor leerkrachten en bibliotheekverantwoordelijken.</p>
       <div id="melding" class="melding fout verborgen" role="alert"></div>
-      <form id="loginForm">
-        <label for="email">E-mailadres</label>
-        <input id="email" type="email" autocomplete="username" required>
-        <label for="ww">Wachtwoord</label>
-        <input id="ww" type="password" autocomplete="current-password" required>
-        <button id="knopInloggen" class="knop groen" type="submit">Aanmelden</button>
-      </form>
+
+      <section id="keuze">
+        <button id="knopLeerling" class="knop oranje groot" type="button">🧒 Ik ben leerling</button>
+        <button id="knopPersoneel" class="knop" type="button">👩‍🏫 Ik ben leerkracht</button>
+      </section>
+
+      <section id="scan" class="verborgen">
+        <p class="groot-tekst">Houd je kaartje voor de camera.</p>
+        <video id="video" muted playsinline></video>
+        <button id="scanTerug" class="knop licht" type="button">⬅️ Terug</button>
+      </section>
+
+      <section id="personeel" class="verborgen">
+        <form id="loginForm">
+          <label for="email">E-mailadres</label>
+          <input id="email" type="email" autocomplete="username" required>
+          <label for="ww">Wachtwoord</label>
+          <input id="ww" type="password" autocomplete="current-password" required>
+          <button id="knopInloggen" class="knop groen" type="submit">Aanmelden</button>
+        </form>
+        <button id="personeelTerug" class="knop licht" type="button">⬅️ Terug</button>
+      </section>
     </div>
   </main>
   <script type="module" src="js/login.js"></script>

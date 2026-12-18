@@ -1,11 +1,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  setPersistence, browserLocalPersistence
+  setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence,
+  createUserWithEmailAndPassword, updatePassword, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, collection, query, where,
-  updateDoc, writeBatch, serverTimestamp
+  setDoc, updateDoc, deleteDoc, writeBatch, runTransaction,
+  serverTimestamp, increment, deleteField, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -13,7 +15,21 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
+// Tweede, onzichtbare "app": zo kan personeel leerlingaccounts aanmaken zonder zelf af te melden.
+let sec = null;
+export async function secundaireAuth() {
+  if (!sec) {
+    sec = getAuth(initializeApp(firebaseConfig, "secundair"));
+    await setPersistence(sec, inMemoryPersistence);
+  }
+  return sec;
+}
+
 export {
-  signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence,
-  doc, getDoc, getDocs, collection, query, where, updateDoc, writeBatch, serverTimestamp
+  signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserLocalPersistence, browserSessionPersistence,
+  createUserWithEmailAndPassword, updatePassword, deleteUser,
+  doc, getDoc, getDocs, collection, query, where,
+  setDoc, updateDoc, deleteDoc, writeBatch, runTransaction,
+  serverTimestamp, increment, deleteField, Timestamp
 };

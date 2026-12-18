@@ -1,0 +1,21 @@
+/* Kindweergave: grote letters, grote knoppen, weinig tekst */
+body.kind { font-size: 1.3rem; }
+body.kind .nav { justify-content: center; }
+body.kind .nav a { padding: .8rem 1.1rem; font-size: 1.15rem; }
+.welkom { font-size: 2.2rem; text-align: center; margin: 1rem 0 1.5rem; }
+.tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; }
+.tegel { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 2rem 1rem; text-decoration: none; color: var(--tekst); background: #fff; border: 4px solid var(--rand); border-radius: 28px; box-shadow: 0 5px 0 var(--rand); font-size: 1.4rem; }
+.tegel:nth-child(1) { background: #e6f0ff; } .tegel:nth-child(2) { background: #e6f8ee; } .tegel:nth-child(3) { background: #fff1dc; }
+.tegel .icoon { font-size: 4rem; }
+.knop.groot { min-height: 80px; font-size: 1.5rem; width: 100%; }
+.groot-tekst { font-size: 1.4rem; text-align: center; }
+.groot-bericht { padding: 1rem 1.2rem; border-radius: 18px; background: var(--zacht); font-size: 1.2rem; margin: .6rem 0; }
+.groot-bericht.ok { background: #dcf5e5; color: #0e3a22; }
+.mijnkaart { display: flex; gap: 1rem; align-items: flex-start; background: #fff; border: 3px solid var(--rand); border-radius: 20px; padding: .8rem; margin-bottom: .8rem; }
+.mijnkaart > div:last-child { flex: 1; }
+.cover.mini2 { width: 70px; flex: none; }
+.te-laat { color: #b3261e; font-weight: 700; }
+.gelezen { line-height: 1.8; }
+body.kind .boekkaart { padding: .8rem; border-radius: 22px; font-size: 1.1rem; }
+body.kind .raster { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+body.kind .zoek { font-size: 1.4rem; padding: 1rem; }

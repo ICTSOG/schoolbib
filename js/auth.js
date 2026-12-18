@@ -1,7 +1,10 @@
 import {
   auth, db, doc, getDoc, signInWithEmailAndPassword, signOut,
-  setPersistence, browserLocalPersistence
+  setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "./firebase.js";
+
+// Leerlingen hebben een verborgen e-mailadres; ze typen dit nooit zelf.
+export const leerlingEmail = (id) => `${id}@leerling.schoolbib.local`.toLowerCase();
 
 function vriendelijkeFout(e) {
   const c = e.code || "";
@@ -28,8 +31,25 @@ export async function loginPersoneel(email, wachtwoord) {
     const profiel = await laadProfiel(user);
     if (profiel.rol === "leerling") {
       await signOut(auth);
-      throw new Error("Aanmelden voor leerlingen komt in een volgende fase.");
+      throw new Error("Leerlingen melden zich aan met hun kaartje.");
     }
+    return profiel;
+  } catch (e) {
+    throw new Error(vriendelijkeFout(e));
+  }
+}
+
+// QR-inhoud: BIB1|leerlingId|geheime code
+export async function loginLeerling(code) {
+  const delen = String(code).trim().split("|");
+  if (delen.length !== 3 || delen[0] !== "BIB1")
+    throw new Error("Dit is niet jouw bibliotheekkaartje. Probeer opnieuw.");
+  try {
+    // Sessie-persistentie: op een gedeelde tablet is de leerling weg zodra het tabblad sluit.
+    await setPersistence(auth, browserSessionPersistence);
+    const { user } = await signInWithEmailAndPassword(auth, leerlingEmail(delen[1]), delen[2]);
+    const profiel = await laadProfiel(user);
+    if (profiel.rol !== "leerling") { await signOut(auth); throw new Error("Dit kaartje werkt niet voor leerlingen."); }
     return profiel;
   } catch (e) {
     throw new Error(vriendelijkeFout(e));

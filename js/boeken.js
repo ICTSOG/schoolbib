@@ -1,5 +1,4 @@
-import { h, norm, uniek, beschikbaar, sterren, melding, foutTekst } from "./util.js";
-import { laadNotitie, laadExemplarenVoorBoek, verwijderBoek } from "./db.js";
+import { h, norm, uniek, beschikbaar } from "./util.js";
 
 const STAP = 60;
 const staat = {
@@ -92,7 +91,9 @@ export function renderOverzicht(root, ctx) {
   const zet = (w) => { staat.weergave = w; toon(); };
   const toggle = h("div", { klas: "toggle" }, knopRaster, knopLijst);
 
-  root.append(h("div", { klas: "balk" }, zoek, sorteer, toggle), filters, teller, resultaten);
+  const kind = ctx.profiel.rol === "leerling"; // kindweergave: enkel zoeken en kijken
+  root.append(kind ? h("div", { klas: "balk een" }, zoek) : h("div", { klas: "balk" }, zoek, sorteer, toggle), kind ? null : filters, teller, resultaten);
+  if (kind) staat.weergave = "raster";
 
   function raster(deel) {
     return h("div", { klas: "raster" }, deel.map(b =>
@@ -128,56 +129,4 @@ export function renderOverzicht(root, ctx) {
         `Toon meer (nog ${lijst.length - deel.length})`));
   }
   toon();
-}
-
-const toonWaarde = (w) => typeof w === "boolean" ? (w ? "Ja" : "Nee") : w;
-
-export function renderDetail(root, ctx, id) {
-  const b = ctx.boeken.find(x => x.id === id);
-  if (!b) {
-    root.append(h("p", {}, "Dit boek bestaat niet (meer). ", h("a", { href: "#/boeken" }, "Terug naar alle boeken")));
-    return;
-  }
-  const leeg = (w) => w === undefined || w === null || w === "" || (Array.isArray(w) && !w.length);
-  const rij = (l, w) => leeg(w) ? null : h("div", { klas: "info-rij" }, h("dt", {}, l), h("dd", {}, Array.isArray(w) ? w.join(", ") : toonWaarde(w)));
-
-  const notBox = h("p", { klas: "notitie" }, "…");
-  const exBox = h("div", {}, h("p", {}, "Laden…"));
-  if (ctx.personeel) {
-    laadNotitie(id).then(t => { notBox.textContent = t || "Geen notities."; });
-    laadExemplarenVoorBoek(ctx.profiel, id).then(l => {
-      exBox.replaceChildren(h("ul", { klas: "exlijst" }, l.map(e => h("li", {}, h("code", {}, e.barcode), ` — ${e.status}`))));
-    }).catch(e => { exBox.textContent = foutTekst(e); });
-  }
-
-  const verwijder = async () => {
-    if (!confirm(`Ben je zeker dat je “${b.titel}” wilt verwijderen?\nAlle ${b.aantalExemplaren} exemplaren verdwijnen ook.`)) return;
-    try {
-      await verwijderBoek(ctx.profiel, b);
-      ctx.boeken = ctx.boeken.filter(x => x.id !== id);
-      melding("Boek verwijderd.");
-      location.hash = "#/boeken";
-    } catch (e) { melding(foutTekst(e), "fout"); }
-  };
-
-  root.append(
-    h("a", { klas: "terug", href: "#/boeken" }, "← Alle boeken"),
-    h("article", { klas: "detail" },
-      h("div", { klas: "detail-cover" }, coverEl(b, "cover groot"), badge(b)),
-      h("div", { klas: "detail-info" },
-        h("h1", {}, b.titel),
-        b.auteur && h("p", { klas: "auteur" }, b.auteur),
-        h("p", { klas: "sterren", title: "Beoordeling" }, b.beoordeling ? sterren(b.beoordeling) : "Nog geen beoordeling"),
-        b.samenvatting && h("p", { klas: "samenvatting" }, b.samenvatting),
-        h("dl", { klas: "info" },
-          rij("ISBN", b.isbn), rij("Uitgever", b.uitgever), rij("Leesniveau", b.niveau),
-          rij("Genre", b.genres), rij("Thema", b.themas), rij("Trefwoorden", b.trefwoorden),
-          rij("Standplaats", b.standplaats),
-          rij("Exemplaren", `${beschikbaar(b)} beschikbaar van ${b.aantalExemplaren || 0}`),
-          (ctx.school.velden || []).map(v => rij(v.label, b.extra?.[v.sleutel]))),
-        ctx.personeel && h("section", {}, h("h2", {}, "Eigen notities"), notBox,
-          h("h2", {}, "Exemplaren"), exBox,
-          h("div", { klas: "acties" },
-            h("a", { klas: "knop", href: `#/boek/${id}/bewerk` }, "✏️ Bewerken"),
-            h("button", { klas: "knop gevaar", type: "button", onclick: verwijder }, "🗑️ Verwijderen"))))));
 }

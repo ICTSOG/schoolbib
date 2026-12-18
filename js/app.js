@@ -13,16 +13,26 @@ import { renderImportLeerlingen } from "./importleerlingen.js";
 import { renderKaartjes, renderEtiketten } from "./kaartjes.js";
 import { renderUitlenen } from "./uitlenen.js";
 import { renderReservaties } from "./reservaties.js";
-import { renderInstellingen } from "./instellingen.js";
+import { renderHerinneringen } from "./herinneringen.js";
+import { renderStatistieken } from "./statistieken.js";
+import { renderBeheer, renderSchoolInstellingen, renderLayout } from "./beheer.js";
+import { renderGebruikers } from "./gebruikers.js";
+import { renderBackup } from "./backup.js";
+import { renderSchooljaar, renderArchief } from "./schooljaar.js";
+import { laadBeoordelingen, bouwScores, renderModeratie } from "./beoordelingen.js";
+import { pasLayoutToe } from "./layout.js";
 import { renderStart, renderMijn, renderTerugbrengen } from "./leerling.js";
 
-const ctx = { profiel: null, school: null, boeken: [], klassen: [], leerlingen: [], leerling: null, personeel: false, beheerder: false, _ll: false };
+const ctx = { profiel: null, school: null, boeken: [], klassen: [], leerlingen: [], archief: [], beoordelingen: [], scores: new Map(), leerling: null, personeel: false, beheerder: false, _ll: false };
 const inhoud = document.getElementById("inhoud");
 let gestart = false;
 
 ctx.laadLeerlingen = async (force = false) => {
   if (force || !ctx._ll) {
-    [ctx.klassen, ctx.leerlingen] = await Promise.all([laadKlassen(ctx.profiel), laadLeerlingen(ctx.profiel)]);
+    const [k, alle] = await Promise.all([laadKlassen(ctx.profiel), laadLeerlingen(ctx.profiel)]);
+    ctx.klassen = k;
+    ctx.leerlingen = alle.filter(l => !l.gearchiveerd);
+    ctx.archief = alle.filter(l => l.gearchiveerd);
     ctx._ll = true;
   }
 };
@@ -39,13 +49,14 @@ async function route() {
   const d = (location.hash || "").replace(/^#\/?/, "").split("/");
   const k = d[0] || (ctx.profiel.rol === "leerling" ? "start" : "boeken");
   inhoud.replaceChildren();
+  pasLayoutToe(ctx.school); // zet een niet-bewaard layoutvoorbeeld terug
   const kind = ctx.profiel.rol === "leerling";
   document.body.classList.toggle("kind", kind);
   document.querySelectorAll("#nav a[data-route]").forEach(a => a.classList.toggle("actief", a.dataset.route === k));
   try {
     if (kind && (!LEERLING_ROUTES.includes(k) || d[2])) { location.hash = "#/start"; return; }
     switch (k) {
-      case "start": renderStart(inhoud, ctx); break;
+      case "start": await renderStart(inhoud, ctx); break;
       case "mijn": await renderMijn(inhoud, ctx); break;
       case "terugbrengen": renderTerugbrengen(inhoud, ctx); break;
       case "zoeken": case "boeken": renderOverzicht(inhoud, ctx); break;
@@ -56,7 +67,20 @@ async function route() {
         break;
       case "importeren": eis(ctx.personeel); renderImport(inhoud, ctx); break;
       case "velden": eis(ctx.beheerder); renderVelden(inhoud, ctx); break;
-      case "instellingen": eis(ctx.beheerder); renderInstellingen(inhoud, ctx); break;
+      case "instellingen": location.hash = "#/beheer/school"; break;
+      case "beheer":
+        eis(ctx.beheerder);
+        if (d[1] === "school") renderSchoolInstellingen(inhoud, ctx);
+        else if (d[1] === "layout") renderLayout(inhoud, ctx);
+        else renderBeheer(inhoud, ctx);
+        break;
+      case "gebruikers": eis(ctx.beheerder); await renderGebruikers(inhoud, ctx); break;
+      case "statistieken": eis(ctx.beheerder); await renderStatistieken(inhoud, ctx); break;
+      case "backup": eis(ctx.beheerder); renderBackup(inhoud, ctx); break;
+      case "schooljaar": eis(ctx.beheerder); await renderSchooljaar(inhoud, ctx); break;
+      case "archief": eis(ctx.beheerder); await renderArchief(inhoud, ctx); break;
+      case "herinneringen": eis(ctx.personeel); await renderHerinneringen(inhoud, ctx); break;
+      case "beoordelingen": eis(ctx.personeel); await renderModeratie(inhoud, ctx); break;
       case "leerlingen":
         eis(ctx.personeel);
         if (d[1] === "nieuw") await renderLeerlingForm(inhoud, ctx, null);
@@ -84,19 +108,20 @@ function bouwNav() {
   const link = (r, t) => h("a", { href: "#/" + r, "data-route": r.split("/")[0] }, t);
   const afmelden = h("button", { type: "button", klas: "knop licht klein", onclick: async () => { await uitloggen(); location.replace("index.html"); } }, "Afmelden");
   const nav = document.getElementById("nav");
+  const logo = ctx.school.logo?.startsWith("data:image/") ? h("img", { src: ctx.school.logo, alt: "", klas: "logo" }) : null;
   if (ctx.profiel.rol === "leerling") {
-    nav.replaceChildren(link("start", "🏠 Start"), link("zoeken", "🔍 Zoeken"), link("mijn", "📖 Mijn boeken"),
-      h("span", { klas: "merk" }, ""), afmelden);
+    nav.replaceChildren(logo, link("start", "🏠 Start"), link("zoeken", "🔍 Zoeken"), link("mijn", "📖 Mijn boeken"), h("span", { klas: "merk" }, ""), afmelden);
     return;
   }
-  nav.replaceChildren(h("span", { klas: "merk" }, `📚 ${ctx.school.naam}`),
-    link("boeken", "Boeken"), link("uitlenen", "🔄 Uitlenen"), link("reservaties", "📌 Reservaties"), link("leerlingen", "🧒 Leerlingen"),
+  nav.replaceChildren(logo, h("span", { klas: "merk" }, ctx.school.naam),
+    link("boeken", "Boeken"), link("uitlenen", "🔄 Uitlenen"), link("reservaties", "📌 Reservaties"), link("herinneringen", "⏰ Herinneringen"), link("leerlingen", "🧒 Leerlingen"),
     h("details", { klas: "meer" }, h("summary", {}, "Meer ▾"),
       h("div", { klas: "meer-lijst" }, link("boek/nieuw", "➕ Boek toevoegen"), link("importeren", "📥 Boeken importeren"), link("etiketten", "🏷️ Etiketten"),
-        ctx.beheerder && link("velden", "🧩 Extra velden"), ctx.beheerder && link("instellingen", "⚙️ Instellingen"))),
+        link("beoordelingen", "💬 Beoordelingen"), ctx.beheerder && link("statistieken", "📊 Statistieken"), ctx.beheerder && link("beheer", "⚙️ Beheer"))),
     h("span", { klas: "wie" }, ctx.profiel.naam), afmelden);
-  nav.addEventListener("click", (e) => { if (e.target.closest(".meer-lijst a")) nav.querySelector(".meer").open = false; });
+  nav.onclick = (e) => { if (e.target.closest(".meer-lijst a")) nav.querySelector(".meer").open = false; };
 }
+ctx.bouwNav = bouwNav;
 
 // Gedeelde tablet: na 2 minuten niets doen wordt de leerling afgemeld.
 function inactiviteit() {
@@ -121,9 +146,12 @@ onAuthStateChanged(auth, async (user) => {
       ctx.leerling = { id: s.id, ...s.data() };
       inactiviteit();
     }
+    pasLayoutToe(ctx.school);
     bouwNav();
     inhoud.textContent = "Boeken laden…";
     ctx.boeken = await laadBoeken(ctx.profiel);
+    ctx.beoordelingen = await laadBeoordelingen(ctx.profiel).catch(() => []);
+    bouwScores(ctx);
     window.addEventListener("hashchange", route);
     route();
   } catch (e) {

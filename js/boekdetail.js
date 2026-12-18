@@ -1,4 +1,6 @@
 import { h, melding, foutTekst, beschikbaar, sterren, datumTekst, teLaat } from "./util.js";
+import { layoutVan } from "./layout.js";
+import { scoreVan, scoreTekst, renderBeoordeelBlok, toonReacties } from "./beoordelingen.js";
 import { laadNotitie, laadExemplarenVoorBoek, verwijderBoek } from "./db.js";
 import {
   laadUitleningenBoek, laadReservatiesBoek, neemTerug, annuleerReservatie, voegReservatieToe,
@@ -19,23 +21,29 @@ export async function renderDetail(root, ctx, id) {
   const leeg = (w) => w === undefined || w === null || w === "" || (Array.isArray(w) && !w.length);
   const rij = (l, w) => leeg(w) ? null : h("div", { klas: "info-rij" }, h("dt", {}, l), h("dd", {}, Array.isArray(w) ? w.join(", ") : toonWaarde(w)));
 
+  const lay = layoutVan(ctx.school).velden, zie = (k) => lay[k] !== false;
   const info = kind
-    ? h("dl", { klas: "info" }, rij("Leesniveau", b.niveau), rij("Thema", b.themas), rij("Waar staat het?", b.standplaats))
-    : h("dl", { klas: "info" }, rij("ISBN", b.isbn), rij("Uitgever", b.uitgever), rij("Leesniveau", b.niveau),
-      rij("Genre", b.genres), rij("Thema", b.themas), rij("Trefwoorden", b.trefwoorden), rij("Standplaats", b.standplaats),
-      rij("Exemplaren", `${beschikbaar(b)} beschikbaar van ${b.aantalExemplaren || 0}`),
-      (ctx.school.velden || []).map(v => rij(v.label, b.extra?.[v.sleutel])));
+    ? h("dl", { klas: "info" }, zie("niveau") && rij("Leesniveau", b.niveau), zie("themas") && rij("Thema", b.themas), rij("Waar staat het?", b.standplaats))
+    : h("dl", { klas: "info" }, zie("isbn") && rij("ISBN", b.isbn), zie("uitgever") && rij("Uitgever", b.uitgever), zie("niveau") && rij("Leesniveau", b.niveau),
+      zie("genres") && rij("Genre", b.genres), zie("themas") && rij("Thema", b.themas), zie("trefwoorden") && rij("Trefwoorden", b.trefwoorden),
+      zie("standplaats") && rij("Standplaats", b.standplaats),
+      zie("exemplaren") && rij("Exemplaren", `${beschikbaar(b)} beschikbaar van ${b.aantalExemplaren || 0}`),
+      zie("extra") && (ctx.school.velden || []).map(v => rij(v.label, b.extra?.[v.sleutel])));
+  const sc = scoreVan(ctx, b);
 
   const zone = h("div", { klas: "reserveer" });
+  const beoordeelBox = h("div", {}), reactieBox = h("div", {});
   const personeelBlok = h("div", {});
   const kolom = h("div", { klas: "detail-info" },
     h("h1", {}, b.titel), b.auteur && h("p", { klas: "auteur" }, b.auteur),
-    h("p", { klas: "sterren" }, b.beoordeling ? sterren(b.beoordeling) : (kind ? "" : "Nog geen beoordeling")),
-    b.samenvatting && h("p", { klas: "samenvatting" }, b.samenvatting), info, zone, personeelBlok);
+    h("p", { klas: "sterren" }, sc.gem > 0 ? scoreTekst(sc) : (kind ? "" : "Nog geen beoordeling")),
+    b.samenvatting && h("p", { klas: "samenvatting" }, b.samenvatting), info, zone, beoordeelBox, reactieBox, personeelBlok);
 
   root.append(h("a", { klas: "terug", href: kind ? "#/zoeken" : "#/boeken" }, "← Terug naar de boeken"),
     h("article", { klas: "detail" }, h("div", { klas: "detail-cover" }, coverEl(b, "cover groot"), badge(b)), kolom));
 
+  const reacties = await toonReacties(ctx, id);
+  if (reacties) reactieBox.append(reacties);
   if (kind) { await tekenLeerlingZone(); return; }
   if (!ctx.personeel) return;
 
@@ -90,6 +98,7 @@ export async function renderDetail(root, ctx, id) {
     try {
       const [lenen, res] = await Promise.all([laadUitleningenLeerling(ctx.profiel, ctx.leerling.id), laadReservatiesLeerling(ctx.profiel, ctx.leerling.id)]);
       const heeft = lenen.some(l => l.boekId === id && l.status === "uit");
+      if (lenen.some(l => l.boekId === id)) beoordeelBox.replaceChildren(await renderBeoordeelBlok(ctx, b, ververs));
       const mijn = res.find(r => r.boekId === id);
       if (heeft) zone.append(h("div", { klas: "groot-bericht" }, "📖 Dit boek heb jij nu."));
       else if (mijn && mijn.status === "klaar") zone.append(h("div", { klas: "groot-bericht ok" }, "🎉 Dit boek staat klaar voor jou! Vraag het aan je juf of meester."));

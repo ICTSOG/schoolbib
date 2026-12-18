@@ -1,4 +1,4 @@
-import { auth } from "./firebase.js";
+import { auth, sendPasswordResetEmail } from "./firebase.js";
 import { loginPersoneel, loginLeerling } from "./auth.js";
 import { startScanner, stopScanner } from "./scanner.js";
 
@@ -40,4 +40,12 @@ $("loginForm").addEventListener("submit", async (e) => {
   $("knopInloggen").disabled = true;
   try { await loginPersoneel($("email").value, $("ww").value); naarApp(); }
   catch (err) { fout(err.message); $("knopInloggen").disabled = false; }
+});
+
+$("vergeten").addEventListener("click", async () => {
+  wisFout();
+  const e = $("email").value.trim();
+  if (!e) { fout("Vul eerst je e-mailadres in."); return; }
+  try { await sendPasswordResetEmail(auth, e); } catch { /* we tonen altijd hetzelfde bericht */ }
+  fout("Als dit e-mailadres bekend is, kreeg je een mail om je wachtwoord te wijzigen.");
 });

@@ -1,8 +1,10 @@
-import { h, norm, uniek, beschikbaar } from "./util.js";
+import { h, norm, uniek, beschikbaar, sterren } from "./util.js";
+import { layoutVan } from "./layout.js";
+import { scoreVan } from "./beoordelingen.js";
 
 const STAP = 60;
 const staat = {
-  zoek: "", genre: "", thema: "", niveau: "", standplaats: "",
+  init: false, zoek: "", genre: "", thema: "", niveau: "", standplaats: "",
   beschik: "", minBeoordeling: 0, sorteer: "titel", weergave: "raster", getoond: STAP
 };
 
@@ -25,14 +27,15 @@ export function badge(b) {
 }
 
 const nl = (x, y) => String(x || "").localeCompare(String(y || ""), "nl", { sensitivity: "base" });
-const SORTEER = {
+const sorteerFn = (ctx) => ({
   titel: (a, b) => nl(a.titel, b.titel),
   auteur: (a, b) => nl(a.auteur, b.auteur) || nl(a.titel, b.titel),
   recent: (a, b) => b._ms - a._ms,
-  gelezen: (a, b) => (b.aantalUitleningen || 0) - (a.aantalUitleningen || 0) || nl(a.titel, b.titel)
-};
+  gelezen: (a, b) => (b.aantalUitleningen || 0) - (a.aantalUitleningen || 0) || nl(a.titel, b.titel),
+  score: (a, b) => scoreVan(ctx, b).gem - scoreVan(ctx, a).gem || nl(a.titel, b.titel)
+});
 
-function gefilterd(boeken) {
+function gefilterd(ctx, boeken) {
   const woorden = norm(staat.zoek).split(/\s+/).filter(Boolean);
   return boeken.filter(b =>
     woorden.every(w => b._zoek.includes(w)) &&
@@ -41,13 +44,15 @@ function gefilterd(boeken) {
     (!staat.niveau || b.niveau === staat.niveau) &&
     (!staat.standplaats || b.standplaats === staat.standplaats) &&
     (!staat.beschik || (staat.beschik === "beschikbaar" ? beschikbaar(b) > 0 : beschikbaar(b) <= 0)) &&
-    (b.beoordeling || 0) >= staat.minBeoordeling
-  ).sort(SORTEER[staat.sorteer]);
+    scoreVan(ctx, b).gem >= Number(staat.minBeoordeling || 0)
+  ).sort(sorteerFn(ctx)[staat.sorteer] || sorteerFn(ctx).titel);
 }
 
 export function renderOverzicht(root, ctx) {
-  const lijstWaarden = (veld) => uniek(ctx.boeken.flatMap(b => [].concat(b[veld] ?? [])).filter(Boolean))
-    .sort((x, y) => nl(x, y));
+  const layout = layoutVan(ctx.school);
+  const kind = ctx.profiel.rol === "leerling"; // kindweergave: enkel zoeken en kijken
+  if (!staat.init) { staat.sorteer = layout.sortering; staat.init = true; }
+  const lijstWaarden = (veld) => uniek(ctx.boeken.flatMap(b => [].concat(b[veld] ?? [])).filter(Boolean)).sort((x, y) => nl(x, y));
   const resultaten = h("div", { klas: "resultaten" });
   const teller = h("div", { klas: "teller", "aria-live": "polite" });
 
@@ -61,7 +66,7 @@ export function renderOverzicht(root, ctx) {
     timer = setTimeout(() => { staat.zoek = zoek.value; staat.getoond = STAP; toon(); }, 150);
   });
 
-  const select = (label, veld, opties) => h("label", { klas: "filter" }, label,
+  const select = (sleutel, label, veld, opties) => layout.filters[sleutel] === false ? null : h("label", { klas: "filter" }, label,
     h("select", { onchange: (e) => { staat[veld] = e.target.value; staat.getoond = STAP; toon(); } },
       h("option", { value: "" }, "Alle"),
       opties.map(([waarde, tekst]) => h("option", { value: waarde, selected: String(staat[veld]) === String(waarde) }, tekst))));
@@ -70,42 +75,44 @@ export function renderOverzicht(root, ctx) {
   const filters = h("details", { klas: "filters", open: window.innerWidth > 760 },
     h("summary", {}, "Filters"),
     h("div", { klas: "filterraster" },
-      select("Genre", "genre", eenvoudig(lijstWaarden("genres"))),
-      select("Thema", "thema", eenvoudig(lijstWaarden("themas"))),
-      select("Leesniveau", "niveau", eenvoudig(lijstWaarden("niveau"))),
-      select("Standplaats", "standplaats", eenvoudig(lijstWaarden("standplaats"))),
-      select("Beschikbaarheid", "beschik", [["beschikbaar", "Beschikbaar"], ["uitgeleend", "Uitgeleend"]]),
-      select("Beoordeling", "minBeoordeling", [[3, "★★★ of meer"], [4, "★★★★ of meer"], [5, "★★★★★"]])),
+      select("genre", "Genre", "genre", eenvoudig(lijstWaarden("genres"))),
+      select("thema", "Thema", "thema", eenvoudig(lijstWaarden("themas"))),
+      select("niveau", "Leesniveau", "niveau", eenvoudig(lijstWaarden("niveau"))),
+      select("standplaats", "Standplaats", "standplaats", eenvoudig(lijstWaarden("standplaats"))),
+      select("beschik", "Beschikbaarheid", "beschik", [["beschikbaar", "Beschikbaar"], ["uitgeleend", "Uitgeleend"]]),
+      select("beoordeling", "Beoordeling", "minBeoordeling", [[3, "★★★ of meer"], [4, "★★★★ of meer"], [5, "★★★★★"]])),
     h("button", { klas: "knop licht klein", type: "button", onclick: () => {
       Object.assign(staat, { genre: "", thema: "", niveau: "", standplaats: "", beschik: "", minBeoordeling: 0, getoond: STAP });
       root.replaceChildren(); renderOverzicht(root, ctx);
     } }, "Filters wissen"));
 
+  const SORT = [["titel", "Titel"], ["auteur", "Auteur"], ["recent", "Recent toegevoegd"], ["gelezen", "Meest gelezen"], ["score", "Beste beoordeling"]];
   const sorteer = h("label", { klas: "filter" }, "Sorteren",
     h("select", { onchange: (e) => { staat.sorteer = e.target.value; toon(); } },
-      [["titel", "Titel"], ["auteur", "Auteur"], ["recent", "Recent toegevoegd"], ["gelezen", "Meest gelezen"]]
-        .map(([v, t]) => h("option", { value: v, selected: staat.sorteer === v }, t))));
+      SORT.map(([v, t]) => h("option", { value: v, selected: staat.sorteer === v }, t))));
 
+  const zet = (w) => { staat.weergave = w; toon(); };
   const knopRaster = h("button", { type: "button", "aria-label": "Rasterweergave", onclick: () => zet("raster") }, "▦");
   const knopLijst = h("button", { type: "button", "aria-label": "Lijstweergave", onclick: () => zet("lijst") }, "☰");
-  const zet = (w) => { staat.weergave = w; toon(); };
   const toggle = h("div", { klas: "toggle" }, knopRaster, knopLijst);
 
-  const kind = ctx.profiel.rol === "leerling"; // kindweergave: enkel zoeken en kijken
   root.append(kind ? h("div", { klas: "balk een" }, zoek) : h("div", { klas: "balk" }, zoek, sorteer, toggle), kind ? null : filters, teller, resultaten);
   if (kind) staat.weergave = "raster";
 
+  const sterRegel = (b) => { const sc = scoreVan(ctx, b); return sc.gem > 0 ? h("span", { klas: "sterren klein" }, sterren(sc.gem)) : null; };
+
   function raster(deel) {
-    return h("div", { klas: "raster" }, deel.map(b =>
+    const vast = layout.kolommen > 0 && window.innerWidth > 700 ? `grid-template-columns: repeat(${layout.kolommen}, minmax(0, 1fr))` : null;
+    return h("div", { klas: "raster", style: vast }, deel.map(b =>
       h("a", { klas: "boekkaart", href: `#/boek/${b.id}` }, coverEl(b), badge(b),
-        h("strong", {}, b.titel), h("span", { klas: "sub" }, b.auteur || ""))));
+        h("strong", {}, b.titel), h("span", { klas: "sub" }, b.auteur || ""), sterRegel(b))));
   }
   function tabel(deel) {
     return h("div", { klas: "scroll" }, h("table", { klas: "lijst" },
       h("thead", {}, h("tr", {}, ["", "Titel", "Auteur", "Niveau", "Standplaats", "Beschikbaar"].map(t => h("th", {}, t)))),
       h("tbody", {}, deel.map(b => h("tr", { onclick: () => { location.hash = `#/boek/${b.id}`; } },
         h("td", {}, coverEl(b, "cover mini")),
-        h("td", {}, h("a", { href: `#/boek/${b.id}` }, b.titel)),
+        h("td", {}, h("a", { href: `#/boek/${b.id}` }, b.titel), " ", sterRegel(b)),
         h("td", {}, b.auteur || ""), h("td", {}, b.niveau || ""), h("td", {}, b.standplaats || ""),
         h("td", {}, badge(b)))))));
   }
@@ -113,7 +120,7 @@ export function renderOverzicht(root, ctx) {
   function toon() {
     knopRaster.className = staat.weergave === "raster" ? "actief" : "";
     knopLijst.className = staat.weergave === "lijst" ? "actief" : "";
-    const lijst = gefilterd(ctx.boeken);
+    const lijst = gefilterd(ctx, ctx.boeken);
     teller.textContent = `${lijst.length} van ${ctx.boeken.length} boeken`;
     resultaten.replaceChildren();
     if (!ctx.boeken.length) {

@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
   setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence,
-  createUserWithEmailAndPassword, updatePassword, deleteUser
+  createUserWithEmailAndPassword, updatePassword, deleteUser, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, collection, query, where,
@@ -28,7 +28,7 @@ export async function secundaireAuth() {
 export {
   signInWithEmailAndPassword, signOut, onAuthStateChanged,
   setPersistence, browserLocalPersistence, browserSessionPersistence,
-  createUserWithEmailAndPassword, updatePassword, deleteUser,
+  createUserWithEmailAndPassword, updatePassword, deleteUser, sendPasswordResetEmail,
   doc, getDoc, getDocs, collection, query, where,
   setDoc, updateDoc, deleteDoc, writeBatch, runTransaction,
   serverTimestamp, increment, deleteField, Timestamp

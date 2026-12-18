@@ -18,6 +18,10 @@ service cloud.firestore {
       return b.schoolId == profiel().schoolId
         && (b.aantalExemplaren - b.aantalUitgeleend - b.get('aantalKlaar', 0)) <= 0;
     }
+    // Moeten reacties van leerlingen eerst goedgekeurd worden? (standaard ja)
+    function moderatie() {
+      return get(/databases/$(database)/documents/scholen/$(profiel().schoolId)).data.get('reactiesModereren', true);
+    }
     function schoolBlijftGelijk() { return request.resource.data.schoolId == resource.data.schoolId; }
     function geldigBoek() {
       return request.resource.data.titel is string
@@ -115,6 +119,45 @@ service cloud.firestore {
       allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
       allow delete: if (personeel() && eigenSchool(resource.data.schoolId))
                     || (eigenLeerling(resource.data) && resource.data.status == 'wachtend');
+    }
+
+    // Beoordelingen (enkel sterren, geen tekst): iedereen van de school leest; leerling beheert enkel de eigen.
+    match /beoordelingen/{id} {
+      allow read: if eigenSchool(resource.data.schoolId);
+      allow create, update: if eigenLeerling(request.resource.data)
+                            && request.resource.data.keys().hasOnly(['schoolId', 'boekId', 'leerlingId', 'sterren', 'datum'])
+                            && request.resource.data.sterren is int
+                            && request.resource.data.sterren >= 1 && request.resource.data.sterren <= 5
+                            && request.resource.data.datum == request.time
+                            && id == request.resource.data.boekId + '_' + request.resource.data.leerlingId;
+      allow delete: if (personeel() && eigenSchool(resource.data.schoolId)) || eigenLeerling(resource.data);
+    }
+
+    // Reacties (tekst): leerlingen lezen enkel goedgekeurde reacties en hun eigen; personeel modereert.
+    match /reacties/{id} {
+      allow read: if (personeel() && eigenSchool(resource.data.schoolId))
+                  || eigenLeerling(resource.data)
+                  || (isLeerling() && eigenSchool(resource.data.schoolId) && resource.data.status == 'goedgekeurd');
+      allow create: if eigenLeerling(request.resource.data)
+                    && request.resource.data.keys().hasOnly(['schoolId', 'boekId', 'leerlingId', 'tekst', 'status', 'datum'])
+                    && request.resource.data.tekst is string
+                    && request.resource.data.tekst.size() > 0 && request.resource.data.tekst.size() <= 140
+                    && (request.resource.data.status == 'wachtend'
+                        || (request.resource.data.status == 'goedgekeurd' && !moderatie()))
+                    && request.resource.data.datum == request.time
+                    && id == request.resource.data.boekId + '_' + request.resource.data.leerlingId;
+      allow update: if (eigenLeerling(resource.data)
+                        && request.resource.data.keys().hasOnly(['schoolId', 'boekId', 'leerlingId', 'tekst', 'status', 'datum'])
+                        && request.resource.data.tekst is string
+                        && request.resource.data.tekst.size() > 0 && request.resource.data.tekst.size() <= 140
+                        && (request.resource.data.status == 'wachtend'
+                            || (request.resource.data.status == 'goedgekeurd' && !moderatie()))
+                        && request.resource.data.datum == request.time
+                        && request.resource.data.schoolId == resource.data.schoolId)
+                    || (personeel() && eigenSchool(resource.data.schoolId)
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                        && request.resource.data.status in ['wachtend', 'goedgekeurd']);
+      allow delete: if (personeel() && eigenSchool(resource.data.schoolId)) || eigenLeerling(resource.data);
     }
   }
 }

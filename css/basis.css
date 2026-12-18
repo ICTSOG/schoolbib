@@ -19,10 +19,10 @@ a { color: var(--blauw); }
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   min-height: 56px; margin: .4rem .4rem .4rem 0; padding: .7rem 1.2rem;
   font: inherit; font-weight: 700; font-size: 1.1rem; text-decoration: none;
-  border: 0; border-radius: 18px; cursor: pointer; background: var(--blauw); color: #fff;
+  border: 0; border-radius: 18px; cursor: pointer; background: var(--blauw); color: var(--op-blauw, #fff);
 }
 form .knop, .kaart .knop { width: 100%; }
-.knop.oranje { background: var(--oranje); color: #3b2a00; }
+.knop.oranje { background: var(--oranje); color: var(--op-oranje, #3b2a00); }
 .knop.groen { background: var(--groen); color: #0e3a22; }
 .knop.licht { background: var(--zacht); color: var(--tekst); }
 .knop.gevaar { background: var(--rood); color: #fff; }

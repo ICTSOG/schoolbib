@@ -55,3 +55,24 @@ export function laadScript(url, klaar) {
     document.head.appendChild(s);
   });
 }
+
+export function schooljaarVan(d) {
+  const y = d.getFullYear();
+  return d.getMonth() >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+export function naarSimpel(v) {
+  if (v == null) return v;
+  if (typeof v.toDate === "function") return v.toDate().toISOString();
+  if (Array.isArray(v)) return v.map(naarSimpel);
+  if (typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, naarSimpel(x)]));
+  return v;
+}
+export function bewaarBestand(naam, inhoud, type) {
+  const a = h("a", { href: URL.createObjectURL(new Blob([inhoud], { type })), download: naam });
+  document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+export async function laadXLSX() {
+  await laadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", () => window.XLSX);
+  return window.XLSX;
+}

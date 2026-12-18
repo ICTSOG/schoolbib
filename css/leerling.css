@@ -19,3 +19,10 @@ body.kind .nav a { padding: .8rem 1.1rem; font-size: 1.15rem; }
 body.kind .boekkaart { padding: .8rem; border-radius: 22px; font-size: 1.1rem; }
 body.kind .raster { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 body.kind .zoek { font-size: 1.4rem; padding: 1rem; }
+
+.groot-bericht.let-op { background: #ffe3e0; color: #7a1c12; }
+.sterren-rij { display: flex; gap: .3rem; margin: .5rem 0; }
+.ster { font-size: 2.6rem; line-height: 1; background: none; border: 0; color: #cfcfcf; cursor: pointer; padding: .1rem .2rem; }
+.ster.aan { color: #f5a623; }
+.beoordeel { background: #fff; border: 3px solid var(--rand); border-radius: 20px; padding: .4rem 1.2rem 1rem; margin: 1rem 0; }
+.reactie { background: #fff; border-radius: 14px; padding: .6rem .9rem; margin-bottom: .5rem; border: 2px solid var(--rand); }

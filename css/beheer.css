@@ -12,14 +12,14 @@
 .toggle { display: flex; gap: 0; margin-bottom: .1rem; }
 .toggle button { min-width: 52px; min-height: 52px; font-size: 1.3rem; border: 3px solid var(--rand); background: #fff; cursor: pointer; }
 .toggle button:first-child { border-radius: 14px 0 0 14px; } .toggle button:last-child { border-radius: 0 14px 14px 0; border-left: 0; }
-.toggle button.actief { background: var(--blauw); color: #fff; border-color: var(--blauw); }
+.toggle button.actief { background: var(--blauw); color: var(--op-blauw, #fff); border-color: var(--blauw); }
 .filters { margin: .8rem 0; background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: .5rem 1rem; }
 .filters summary { cursor: pointer; font-weight: 700; padding: .3rem 0; }
 .filterraster { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem; margin: .5rem 0; }
 .teller { color: #666; margin: .4rem 0 .8rem; }
 @media (max-width: 640px) { .balk { grid-template-columns: 1fr 1fr; } .balk .zoek { grid-column: 1 / -1; } }
 
-.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cover-min, 150px), 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .boekkaart { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; color: inherit; background: #fff; border: 3px solid var(--rand); border-radius: 18px; padding: .6rem; }
 .boekkaart:hover { border-color: var(--blauw); }
 .boekkaart strong { line-height: 1.2; }
@@ -75,7 +75,7 @@ table.lijst { width: 100%; border-collapse: collapse; background: #fff; }
 .nav .meer-lijst { position: absolute; right: 0; top: 100%; background: #fff; border: 3px solid var(--rand); border-radius: 14px; padding: .4rem; display: flex; flex-direction: column; min-width: 220px; z-index: 20; }
 .tabs { display: flex; gap: .5rem; margin: .5rem 0 1rem; }
 .tab { flex: 1; min-height: 56px; font: inherit; font-weight: 700; font-size: 1.1rem; border: 3px solid var(--rand); border-radius: 16px; background: #fff; cursor: pointer; }
-.tab.actief { background: var(--blauw); border-color: var(--blauw); color: #fff; }
+.tab.actief { background: var(--blauw); border-color: var(--blauw); color: var(--op-blauw, #fff); }
 .leerlingkaart { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: .6rem 1rem; margin-bottom: .8rem; }
 .leerlingkaart .knop { margin-left: auto; }
 .kieslijst { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 1rem; }
@@ -86,3 +86,40 @@ table.lijst { width: 100%; border-collapse: collapse; background: #fff; }
 .balk.twee { grid-template-columns: 1fr auto; } .balk.een { grid-template-columns: 1fr; }
 .reskaart { background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: 0 1rem .6rem; margin-bottom: 1rem; }
 .reserveer { margin: 1rem 0; }
+
+/* fase 3 */
+.nav .logo { height: 36px; width: auto; border-radius: 6px; }
+.logo-groot { max-height: 90px; max-width: 200px; display: block; margin: .3rem 0; }
+.balk.drie { grid-template-columns: 1fr 1fr auto; }
+.sterren.klein { font-size: .95rem; }
+.vinkraster { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .2rem .8rem; margin-bottom: .6rem; }
+.tegel.klein { padding: 1.2rem .8rem; font-size: 1.1rem; text-align: center; }
+.tegel.klein .icoon { font-size: 2.4rem; } .tegel.klein small { color: #666; }
+
+.cijfers { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin: 1rem 0; }
+.cijfer { background: #fff; border: 3px solid var(--rand); border-radius: 18px; padding: .8rem 1rem; display: flex; flex-direction: column; }
+.cijfer strong { font-size: 2rem; line-height: 1.1; }
+.balken { display: flex; flex-direction: column; gap: .35rem; }
+.balkrij { display: grid; grid-template-columns: minmax(120px, 260px) 1fr 3rem; gap: .6rem; align-items: center; }
+.balklabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.balkvak { background: var(--zacht); border-radius: 8px; height: 22px; overflow: hidden; display: block; }
+.balk { display: block; height: 100%; background: var(--blauw); border-radius: 8px; }
+.balkgetal { font-weight: 700; text-align: right; }
+.kolommen { display: flex; gap: .4rem; align-items: flex-end; height: 200px; background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: .8rem .6rem .4rem; }
+.kolom { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.kolbalk { width: 70%; max-width: 40px; background: var(--blauw); border-radius: 6px 6px 0 0; min-height: 2px; }
+.kolgetal { font-size: .8rem; } .kollabel { font-size: .8rem; color: #555; margin-top: .2rem; }
+
+.printzone { display: none; }
+.briefjes-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.briefje { border: 1px dashed #666; padding: 4mm; break-inside: avoid; }
+.briefje p { margin: .3rem 0; } .briefje ul { margin: .2rem 0 .4rem; padding-left: 1.2rem; }
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .nav, .noprint, #toast, .overlay { display: none !important; }
+  .pagina { max-width: none; padding: 0; }
+  body.print-lijst .scherm, body.print-briefjes .scherm { display: none !important; }
+  body.print-lijst .printzone.lijst, body.print-briefjes .printzone.briefjes { display: block !important; }
+  .klasblok { break-after: page; } .klasblok:last-child { break-after: auto; }
+  table.lijst { font-size: 10.5pt; }
+}

@@ -1,22 +1,31 @@
-import { h, melding, foutTekst, datumTekst, teLaat, tijdMs } from "./util.js";
+import { h, melding, foutTekst, datumTekst, teLaat, tijdMs, sterren } from "./util.js";
 import { schoonIsbn, isbnGeldig, naarIsbn13 } from "./isbn.js";
 import { scanDialoog } from "./scanner.js";
 import { laadUitleningenLeerling, laadReservatiesLeerling, meldTerug } from "./db-uitleen.js";
 import { db, doc, deleteDoc } from "./firebase.js";
 import { coverEl } from "./boeken.js";
 
+const DAG = 86400000;
 const voornaam = (n) => String(n || "").split(" ")[0];
 
-export function renderStart(root, ctx) {
+export async function renderStart(root, ctx) {
   const tegel = (href, icoon, tekst) => h("a", { klas: "tegel", href }, h("span", { klas: "icoon" }, icoon), h("strong", {}, tekst));
-  root.append(h("h1", { klas: "welkom" }, `Hallo ${voornaam(ctx.profiel.naam)}! 👋`),
+  const melding_ = h("div", {});
+  root.append(h("h1", { klas: "welkom" }, `Hallo ${voornaam(ctx.profiel.naam)}! 👋`), melding_,
     h("div", { klas: "tegels" }, tegel("#/zoeken", "🔍", "Boeken zoeken"), tegel("#/mijn", "📖", "Mijn boeken"), tegel("#/terugbrengen", "↩️", "Boek terugbrengen")));
+  try {
+    const grens = Date.now() + (ctx.school.herinneringVoorDagen ?? 3) * DAG;
+    const dringend = (await laadUitleningenLeerling(ctx.profiel, ctx.leerling.id)).filter(l => l.status === "uit" && !l.terugmelding && tijdMs(l.vervaldatum) <= grens);
+    dringend.forEach(l => melding_.append(h("div", { klas: "groot-bericht " + (teLaat(l) ? "let-op" : "") },
+      teLaat(l) ? `⏰ “${l.boekTitel}” moest terug op ${datumTekst(l.vervaldatum)}. Breng het snel terug!` : `📅 “${l.boekTitel}” moet terug tegen ${datumTekst(l.vervaldatum)}.`)));
+  } catch { /* geen melding als het laden mislukt */ }
 }
 
 export async function renderMijn(root, ctx) {
   const [lenen, res] = await Promise.all([laadUitleningenLeerling(ctx.profiel, ctx.leerling.id), laadReservatiesLeerling(ctx.profiel, ctx.leerling.id)]);
   const nu = lenen.filter(l => l.status === "uit"), hist = lenen.filter(l => l.status === "terug").sort((a, b) => tijdMs(b.datumIn) - tijdMs(a.datumIn));
   const boekVan = (id) => ctx.boeken.find(b => b.id === id);
+  const mijnSterren = (boekId) => ctx.beoordelingen.find(x => x.boekId === boekId && x.leerlingId === ctx.leerling.id)?.sterren;
   const ververs = () => { root.replaceChildren(); return renderMijn(root, ctx); };
   const kaart = (l, extra) => h("div", { klas: "mijnkaart" }, coverEl(boekVan(l.boekId) || { titel: l.boekTitel }, "cover mini2"),
     h("div", {}, h("strong", {}, l.boekTitel), extra));
@@ -37,7 +46,8 @@ export async function renderMijn(root, ctx) {
             await deleteDoc(doc(db, "reservaties", r.id)); ververs();
           } }, "Niet meer nodig")]))),
     h("h2", {}, "Boeken die ik las"),
-    hist.length ? h("ul", { klas: "gelezen" }, hist.slice(0, 60).map(l => h("li", {}, h("a", { href: `#/boek/${l.boekId}` }, l.boekTitel), ` — ${datumTekst(l.datumIn)}`)))
+    hist.length ? h("ul", { klas: "gelezen" }, hist.slice(0, 60).map(l => h("li", {}, h("a", { href: `#/boek/${l.boekId}` }, l.boekTitel), ` — ${datumTekst(l.datumIn)} `,
+      mijnSterren(l.boekId) ? h("span", { klas: "sterren" }, sterren(mijnSterren(l.boekId))) : h("a", { href: `#/boek/${l.boekId}` }, "⭐ Geef sterren"))))
       : h("p", { klas: "hint" }, "Hier komt jouw leeslijst."));
 }
 

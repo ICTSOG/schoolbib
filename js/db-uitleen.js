@@ -127,3 +127,5 @@ export async function zetVoorAan(res, eerste) {
 export async function meldTerug(leenId) {
   await updateDoc(doc(db, "uitleningen", leenId), { terugmelding: serverTimestamp() });
 }
+
+export async function laadAlleUitleningen(p) { return lijst(await getDocs(schoolQuery("uitleningen", p))); }

@@ -2,7 +2,8 @@ import { h, norm, uniek, beschikbaar, sterren } from "./util.js";
 import { layoutVan } from "./layout.js";
 import { scoreVan } from "./beoordelingen.js";
 
-const STAP = 60;
+const STAP = 48;
+let waarnemer = null; // IntersectionObserver voor oneindig scrollen
 const staat = {
   init: false, zoek: "", genre: "", thema: "", niveau: "", standplaats: "",
   beschik: "", minBeoordeling: 0, sorteer: "titel", weergave: "raster", getoond: STAP
@@ -10,10 +11,15 @@ const staat = {
 
 const plaatshouder = (b) => h("div", { klas: "geen-cover" }, h("span", {}, "📖"), h("small", {}, b.titel));
 
+// Kleinere coverafbeelding in het raster en de lijst (sneller laden); volledig formaat in het detail.
+export function coverKlein(url) {
+  return String(url || "").replace(/(covers\.openlibrary\.org\/b\/[^?]*)-L\.jpg/, "$1-M.jpg");
+}
 export function coverEl(b, klas = "cover") {
   const wrap = h("div", { klas });
   if (b.coverUrl) {
-    const img = h("img", { src: b.coverUrl, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+    const src = klas.includes("groot") ? b.coverUrl : coverKlein(b.coverUrl);
+    const img = h("img", { src, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
     img.onerror = () => { img.remove(); wrap.append(plaatshouder(b)); };
     wrap.append(img);
   } else wrap.append(plaatshouder(b));
@@ -101,39 +107,57 @@ export function renderOverzicht(root, ctx) {
 
   const sterRegel = (b) => { const sc = scoreVan(ctx, b); return sc.gem > 0 ? h("span", { klas: "sterren klein" }, sterren(sc.gem)) : null; };
 
-  function raster(deel) {
-    const vast = layout.kolommen > 0 && window.innerWidth > 700 ? `grid-template-columns: repeat(${layout.kolommen}, minmax(0, 1fr))` : null;
-    return h("div", { klas: "raster", style: vast }, deel.map(b =>
-      h("a", { klas: "boekkaart", href: `#/boek/${b.id}` }, coverEl(b), badge(b),
-        h("strong", {}, b.titel), h("span", { klas: "sub" }, b.auteur || ""), sterRegel(b))));
+  const kaart = (b) => h("a", { klas: "boekkaart", href: `#/boek/${b.id}` }, coverEl(b), badge(b),
+    h("strong", {}, b.titel), h("span", { klas: "sub" }, b.auteur || ""), sterRegel(b));
+  const rij = (b) => h("tr", { onclick: () => { location.hash = `#/boek/${b.id}`; } },
+    h("td", {}, coverEl(b, "cover mini")), h("td", {}, h("a", { href: `#/boek/${b.id}` }, b.titel), " ", sterRegel(b)),
+    h("td", {}, b.auteur || ""), h("td", {}, b.niveau || ""), h("td", {}, b.standplaats || ""), h("td", {}, badge(b)));
+
+  let huidige = [], aantal = 0, container = null, sentinel = null;
+  if (waarnemer) waarnemer.disconnect();
+  waarnemer = "IntersectionObserver" in window
+    ? new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) meer(); }, { rootMargin: "600px" }) : null;
+
+  function voegToe(n) {
+    const deel = huidige.slice(aantal, aantal + n);
+    aantal += deel.length;
+    deel.forEach(b => container.append(staat.weergave === "raster" ? kaart(b) : rij(b)));
   }
-  function tabel(deel) {
-    return h("div", { klas: "scroll" }, h("table", { klas: "lijst" },
-      h("thead", {}, h("tr", {}, ["", "Titel", "Auteur", "Niveau", "Standplaats", "Beschikbaar"].map(t => h("th", {}, t)))),
-      h("tbody", {}, deel.map(b => h("tr", { onclick: () => { location.hash = `#/boek/${b.id}`; } },
-        h("td", {}, coverEl(b, "cover mini")),
-        h("td", {}, h("a", { href: `#/boek/${b.id}` }, b.titel), " ", sterRegel(b)),
-        h("td", {}, b.auteur || ""), h("td", {}, b.niveau || ""), h("td", {}, b.standplaats || ""),
-        h("td", {}, badge(b)))))));
+  function plaatsSentinel() {
+    if (sentinel) sentinel.remove();
+    sentinel = null;
+    if (aantal >= huidige.length) return;
+    sentinel = h("div", { klas: "sentinel" }, h("button", { klas: "knop licht", type: "button", onclick: meer }, `Toon meer (nog ${huidige.length - aantal})`));
+    resultaten.append(sentinel);
+    if (waarnemer) waarnemer.observe(sentinel);
   }
+  function meer() { if (waarnemer) waarnemer.disconnect(); voegToe(STAP); plaatsSentinel(); }
 
   function toon() {
+    if (waarnemer) waarnemer.disconnect();
     knopRaster.className = staat.weergave === "raster" ? "actief" : "";
     knopLijst.className = staat.weergave === "lijst" ? "actief" : "";
-    const lijst = gefilterd(ctx, ctx.boeken);
-    teller.textContent = `${lijst.length} van ${ctx.boeken.length} boeken`;
+    huidige = gefilterd(ctx, ctx.boeken); aantal = 0;
+    teller.textContent = `${huidige.length} van ${ctx.boeken.length} boeken`;
     resultaten.replaceChildren();
     if (!ctx.boeken.length) {
       resultaten.append(h("div", { klas: "leeg" }, h("p", {}, "📚 De bibliotheek is nog leeg."),
-        ctx.personeel && h("a", { klas: "knop", href: "#/boek/nieuw" }, "➕ Voeg het eerste boek toe")));
+        ctx.personeel && h("a", { klas: "knop", href: "#/boek/nieuw" }, "➕ Voeg het eerste boek toe"),
+        ctx.beheerder && h("p", { klas: "hint" }, "Nieuw? Kijk onder Meer → Beheer → “Aan de slag”.")));
       return;
     }
-    if (!lijst.length) { resultaten.append(h("div", { klas: "leeg" }, h("p", {}, "🤔 Geen boeken gevonden. Probeer andere woorden of wis de filters."))); return; }
-    const deel = lijst.slice(0, staat.getoond);
-    resultaten.append(staat.weergave === "raster" ? raster(deel) : tabel(deel));
-    if (lijst.length > deel.length)
-      resultaten.append(h("button", { klas: "knop licht", type: "button", onclick: () => { staat.getoond += STAP; toon(); } },
-        `Toon meer (nog ${lijst.length - deel.length})`));
+    if (!huidige.length) { resultaten.append(h("div", { klas: "leeg" }, h("p", {}, "🤔 Geen boeken gevonden. Probeer andere woorden of wis de filters."))); return; }
+    if (staat.weergave === "raster") {
+      const vast = layout.kolommen > 0 && window.innerWidth > 700 ? `grid-template-columns: repeat(${layout.kolommen}, minmax(0, 1fr))` : null;
+      container = h("div", { klas: "raster", style: vast });
+      resultaten.append(container);
+    } else {
+      container = h("tbody", {});
+      resultaten.append(h("div", { klas: "scroll" }, h("table", { klas: "lijst" },
+        h("thead", {}, h("tr", {}, ["", "Titel", "Auteur", "Niveau", "Standplaats", "Beschikbaar"].map(t => h("th", {}, t)))), container)));
+    }
+    voegToe(STAP);
+    plaatsSentinel();
   }
   toon();
 }

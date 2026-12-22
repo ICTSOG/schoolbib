@@ -1,0 +1,42 @@
+# Handleiding voor leerkrachten
+
+## Aanmelden
+Open de bibliotheek, kies **Ik ben leerkracht** en meld je aan met je e-mailadres en wachtwoord. Wachtwoord vergeten? Vul je e-mailadres in en tik op **Wachtwoord vergeten?**.
+
+## Een boek uitlenen
+1. Ga naar **Uitlenen** en tik op **Uitlenen**.
+2. Scan het kaartje van de leerling, of zoek de naam.
+3. Scan de QR-code op het boek (of de streepjescode achteraan), of typ de titel.
+
+Je krijgt een melding als de leerling het maximum bereikt heeft of het boek al heeft. Zijn alle exemplaren weg, dan kan je meteen een reservatie maken.
+
+## Een boek terugnemen
+1. Ga naar **Uitlenen** en tik op **Terugbrengen**.
+2. Scan het boek. Of tik op **Terug** in de lijst van alles wat uitgeleend is.
+
+Heeft een leerling zelf “Ik breng het terug” aangetikt? Dan staat er **Bevestig** bij. Controleer het boek en tik erop.
+
+Staat er een reservatie op het boek? Dan zie je “Leg apart voor …”. Het boek staat dan klaar voor die leerling.
+
+## Herinneringen
+Onder **Herinneringen** zie je welke boeken te laat zijn of binnenkort terug moeten, per klas of per leerling. Je kan de lijst of briefjes voor de leerlingen afdrukken. Leerlingen zien zelf ook een melding.
+
+## Leerlingen en kaartjes
+- **Leerlingen** toont alle leerlingen. Voeg er een toe of importeer een Excel-bestand met klas, naam en leerling-ID.
+- Kies **Kaartjes** om de leerlingkaartjes als PDF af te drukken. Kies zelf het formaat.
+- Kaartje kwijt? Open de leerling en kies **Nieuw kaartje**. Het oude kaartje werkt dan niet meer.
+
+## Boeken toevoegen
+1. Kies **Meer → Boek toevoegen**.
+2. Typ het ISBN of tik op **Scan**. Titel, auteur, samenvatting en cover worden ingevuld. Controleer ze.
+3. Kies het aantal exemplaren. Druk daarna etiketten af via **Meer → Etiketten** en plak ze op de boeken.
+
+Veel boeken tegelijk? Gebruik **Meer → Boeken importeren**.
+
+## Reacties van leerlingen
+Onder **Meer → Beoordelingen** keur je reacties goed voor ze zichtbaar worden voor andere leerlingen.
+
+## Tips
+- Werkt de camera niet? Geef de browser toestemming voor de camera.
+- Zie je iets raars of oude gegevens? Open **Meer → Hulp** en tik op **Gegevens op dit toestel vernieuwen**.
+- Zonder internet kan je boeken bekijken, maar niet uitlenen.

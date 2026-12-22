@@ -25,7 +25,7 @@ export function renderImportLeerlingen(root, ctx) {
       const f = invoer.files[0];
       if (!f) return;
       try {
-        await laadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", () => window.XLSX);
+        await laadScript("vendor/xlsx.full.min.js", () => window.XLSX);
         const wb = /\.csv$/i.test(f.name) ? window.XLSX.read(await f.text(), { type: "string" })
           : window.XLSX.read(await f.arrayBuffer(), { type: "array" });
         const rijen = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false })

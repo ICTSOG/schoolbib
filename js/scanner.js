@@ -7,7 +7,7 @@ function laadZXing() {
   return new Promise((ok, mis) => {
     if (window.ZXing) return ok();
     const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+    s.src = "vendor/zxing.min.js";
     s.onload = ok; s.onerror = mis;
     document.head.appendChild(s);
   });

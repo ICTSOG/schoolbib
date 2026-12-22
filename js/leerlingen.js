@@ -1,4 +1,5 @@
-import { h, norm, melding, foutTekst, datumTekst, teLaat, tijdMs } from "./util.js";
+import { h, norm, melding, foutTekst, datumTekst, teLaat, tijdMs, naarSimpel, bewaarBestand } from "./util.js";
+import { exportLeerling } from "./db-onderhoud.js";
 import { laadOpenUitleningen, laadUitleningenLeerling, laadReservatiesLeerling, neemTerug, annuleerReservatie } from "./db-uitleen.js";
 import { bewaarLeerling, maakKlas, hernoemKlas, nieuweKaartcode, verwijderLeerling } from "./db-leerlingen.js";
 import { db, doc, deleteDoc } from "./firebase.js";
@@ -129,6 +130,10 @@ export async function renderLeerling(root, ctx, id) {
       h("a", { klas: "knop", href: `#/leerling/${id}/bewerken` }, "✏️ Bewerken"),
       h("a", { klas: "knop oranje", href: `#/kaartjes/leerling/${id}` }, "🪪 Kaartje"),
       h("a", { klas: "knop licht", href: `#/uitlenen/${id}` }, "🔄 Uitlenen"),
+      h("button", { klas: "knop licht", type: "button", onclick: async () => {
+        try { bewaarBestand(`gegevens-${l.naam.replace(/[^\w-]+/g, "_")}.json`, JSON.stringify(naarSimpel(await exportLeerling(ctx.profiel, l, ctx.beoordelingen)), null, 1), "application/json"); }
+        catch (e) { melding(foutTekst(e), "fout"); }
+      } }, "📄 Gegevens exporteren"),
       l.authUid && h("button", { klas: "knop licht", type: "button", onclick: async () => {
         if (!confirm("Een nieuw kaartje maken? Het oude kaartje werkt dan niet meer.")) return;
         try { await nieuweKaartcode(ctx.profiel, l); melding("Nieuwe code gemaakt. Druk het kaartje opnieuw af."); location.hash = `#/kaartjes/leerling/${id}`; }

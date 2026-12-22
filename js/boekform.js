@@ -1,5 +1,5 @@
 import { h, splitLijst, uniek, melding, foutTekst } from "./util.js";
-import { schoonIsbn, isbnGeldig, naarIsbn13, zoekIsbn, externeBronnen } from "./isbn.js";
+import { schoonIsbn, isbnGeldig, naarIsbn13, zoekIsbn } from "./isbn.js";
 import { scanDialoog } from "./scanner.js";
 import { bewaarBoek, laadBoek, laadNotitie } from "./db.js";
 import { coverEl } from "./boeken.js";
@@ -15,7 +15,6 @@ export async function renderForm(root, ctx, id) {
   const f = {};
   const waarschuwing = h("div", {});
   const status = h("small", { klas: "status" });
-  const externeLinksBox = h("div", { klas: "chips", style: "margin-top:8px;" });
   const coverBox = h("div", { klas: "cover-voorbeeld" });
 
   const waarden = (veld) => uniek(ctx.boeken.flatMap(b => [].concat(b[veld] ?? [])).filter(Boolean)).sort();
@@ -30,19 +29,6 @@ export async function renderForm(root, ctx, id) {
       if (!nu.includes(x)) input.value = [...nu, x].join(", ");
     } }, "+ " + x)));
     return w;
-  }
-
-  function toonExterneBronnen(isbnOfTitel) {
-    externeLinksBox.replaceChildren();
-    const bronnen = externeBronnen(schoonIsbn(isbnOfTitel) && isbnGeldig(schoonIsbn(isbnOfTitel)) ? naarIsbn13(schoonIsbn(isbnOfTitel)) : "", f.titel.value.trim());
-    if (!bronnen.length) return;
-    externeLinksBox.append(h("small", { style: "width:100%;display:block;margin-bottom:4px;color:#555;" }, "Ook opzoeken bij:"));
-    bronnen.forEach(b => {
-      externeLinksBox.append(h("a", {
-        href: b.url, target: "_blank", rel: "noopener noreferrer",
-        klas: "chip", style: "text-decoration:none;display:inline-block;"
-      }, "↗ " + b.naam));
-    });
   }
 
   function vul(el, waarde) { if (waarde && !el.value.trim()) el.value = waarde; }
@@ -63,14 +49,11 @@ export async function renderForm(root, ctx, id) {
       h("a", { href: `#/boek/${dubbel.id}` }, dubbel.titel), ". Nog een exemplaar erbij? Open dat boek en verhoog het aantal exemplaren."));
     status.textContent = "Even zoeken…";
     const g = await zoekIsbn(isbn13);
-    toonExterneBronnen(isbn13);
-    if (!g) { status.textContent = "Niets automatisch gevonden via Google Books/Open Library. Gebruik een van de knoppen hieronder of vul zelf in."; return; }
+    if (!g) { status.textContent = "Niets gevonden. Vul de gegevens zelf in."; return; }
     vul(f.titel, g.titel); vul(f.auteur, g.auteur); vul(f.uitgever, g.uitgever);
     vul(f.samenvatting, g.samenvatting); vul(f.coverUrl, g.coverUrl);
-    if (g.genres?.length) vul(f.genres, g.genres.join(", "));
     status.textContent = "Gegevens gevonden. Controleer ze en pas aan waar nodig.";
     toonCover();
-  if (v.isbn || v.titel) toonExterneBronnen(v.isbn || v.titel);
   }
 
   tekst("titel", v.titel, { required: true, maxlength: 250 });
@@ -165,7 +148,7 @@ export async function renderForm(root, ctx, id) {
             if (!isbnGeldig(s)) return "Dat is geen ISBN-code. Probeer opnieuw.";
             f.isbn.value = s; zoek(s); return true;
           }) }, "📷 Scan")),
-      status, waarschuwing, externeLinksBox),
+      status, waarschuwing),
     rijVeld("Titel *", f.titel), rijVeld("Auteur", f.auteur),
     h("div", { klas: "formrij" }, h("label", {}, "Cover (link)", f.coverUrl),
       h("small", {}, "Wordt automatisch ingevuld bij ISBN-zoeken. Je kan ook zelf een https-link plakken."), coverBox),
@@ -184,5 +167,4 @@ export async function renderForm(root, ctx, id) {
   root.append(h("a", { klas: "terug", href: id ? `#/boek/${id}` : "#/boeken" }, "← Terug"),
     h("h1", {}, id ? "Boek bewerken" : "Boek toevoegen"), formulier);
   toonCover();
-  if (v.isbn || v.titel) toonExterneBronnen(v.isbn || v.titel);
 }

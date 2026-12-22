@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "boeken",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "schoolId", "order": "ASCENDING" },
+        { "fieldPath": "gewijzigd", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

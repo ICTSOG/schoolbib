@@ -5,8 +5,8 @@ import { getDocs } from "./firebase.js";
 import { schoolQuery, laadExemplarenVoorBoek } from "./db.js";
 
 const laadLibs = () => Promise.all([
-  laadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js", () => window.jspdf),
-  laadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js", () => window.qrcode)
+  laadScript("vendor/jspdf.umd.min.js", () => window.jspdf),
+  laadScript("vendor/qrcode.js", () => window.qrcode)
 ]);
 
 function formaatKiezer() {

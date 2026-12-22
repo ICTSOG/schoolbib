@@ -19,7 +19,7 @@ export function bereken(loans, boeken, leerlingen, jaar) {
   sel.forEach(l => {
     tel(boekMap, l.boekId, l.boekTitel, { id: l.boekId });
     if (l.klasNaam) tel(klasMap, l.klasNaam, l.klasNaam);
-    tel(leerlingMap, l.leerlingId, l.leerlingNaam, { klas: l.klasNaam });
+    if (l.leerlingId !== "anoniem") tel(leerlingMap, l.leerlingId, l.leerlingNaam, { klas: l.klasNaam });
   });
   const aantalPerKlas = new Map();
   leerlingen.forEach(l => aantalPerKlas.set(l.klasNaam, (aantalPerKlas.get(l.klasNaam) || 0) + 1));

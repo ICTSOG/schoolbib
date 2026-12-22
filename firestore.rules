@@ -4,9 +4,13 @@ service cloud.firestore {
 
     function ingelogd() { return request.auth != null; }
     function mijnDoc() { return /databases/$(database)/documents/gebruikers/$(request.auth.uid); }
+    // De superbeheerder (enkel de eigenaar van de app) staat in de collectie "superbeheerders".
+    function superbeheerder() { return ingelogd() && exists(/databases/$(database)/documents/superbeheerders/$(request.auth.uid)); }
     function actief() { return ingelogd() && exists(mijnDoc()) && get(mijnDoc()).data.actief == true; }
     function profiel() { return get(mijnDoc()).data; }
-    function eigenSchool(sid) { return actief() && profiel().schoolId == sid; }
+    // Een uitgeschakelde school (actief == false) heeft nergens meer toegang.
+    function schoolActief(sid) { return get(/databases/$(database)/documents/scholen/$(sid)).data.get('actief', true) == true; }
+    function eigenSchool(sid) { return actief() && profiel().schoolId == sid && schoolActief(sid); }
     function verantwoordelijke() { return actief() && profiel().rol == 'verantwoordelijke'; }
     function personeel() { return actief() && profiel().rol in ['verantwoordelijke', 'leerkracht']; }
     function leerlingIdVanMij() { return profiel().get('leerlingId', ''); }
@@ -29,11 +33,19 @@ service cloud.firestore {
         && request.resource.data.titel.size() <= 250;
     }
 
-    // Scholen: lezen binnen de eigen school; enkel de verantwoordelijke past aan (bv. extra velden).
-    // Een nieuwe school maak je (voorlopig) via de Firebase-console.
+    // Scholen: lezen binnen de eigen school; de verantwoordelijke past aan (maar kan zichzelf niet uitschakelen).
+    // Nieuwe scholen maakt enkel de superbeheerder.
     match /scholen/{schoolId} {
       allow read: if eigenSchool(schoolId);
-      allow update: if verantwoordelijke() && eigenSchool(schoolId);
+      allow update: if verantwoordelijke() && eigenSchool(schoolId)
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['actief', 'aangemaakt']);
+      allow read, create, update, delete: if superbeheerder();
+    }
+
+    // Superbeheerders: iedereen mag enkel het eigen document lezen; schrijven kan enkel via de Firebase-console.
+    match /superbeheerders/{uid} {
+      allow get: if ingelogd() && request.auth.uid == uid;
+      allow write: if false;
     }
 
     match /gebruikers/{uid} {
@@ -47,6 +59,8 @@ service cloud.firestore {
                     || (personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk()
                         && resource.data.rol == 'leerling' && request.resource.data.rol == 'leerling');
       allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+      // Superbeheerder: beheerders van scholen aanmaken, zoeken en (de)activeren
+      allow get, list, create, update, delete: if superbeheerder();
     }
 
     match /klassen/{id} {
@@ -58,7 +72,7 @@ service cloud.firestore {
 
     match /leerlingen/{id} {
       allow read: if (personeel() && eigenSchool(resource.data.schoolId))
-                  || (actief() && resource.data.authUid == request.auth.uid);
+                  || (eigenSchool(resource.data.schoolId) && resource.data.authUid == request.auth.uid);
       allow create: if personeel() && eigenSchool(request.resource.data.schoolId);
       allow update: if personeel() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
       allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);

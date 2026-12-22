@@ -117,6 +117,7 @@ export async function verwijderLeerling(profiel, l) {
   if (leningen.docs.some(d => d.data().status === "uit")) throw new Error("Deze leerling heeft nog boeken uitgeleend.");
   const res = await getDocs(schoolQuery("reservaties", profiel, where("leerlingId", "==", l.id)));
   if (res.docs.some(d => d.data().status === "klaar")) throw new Error("Er staat nog een boek voor deze leerling klaar. Annuleer eerst die reservatie.");
+  const [beoordelingen, reacties] = await Promise.all(["beoordelingen", "reacties"].map(n => getDocs(schoolQuery(n, profiel, where("leerlingId", "==", l.id)))));
   const gRef = doc(db, "leerlingGeheimen", l.id);
   const g = await getDoc(gRef);
   if (l.authUid && g.exists()) {
@@ -128,6 +129,8 @@ export async function verwijderLeerling(profiel, l) {
   const b = writeBatch(db);
   leningen.docs.forEach(d => b.update(d.ref, { leerlingNaam: "(verwijderde leerling)", klasNaam: "" })); // historiek anonimiseren
   res.docs.forEach(d => b.delete(d.ref));
+  beoordelingen.docs.forEach(d => b.delete(d.ref));
+  reacties.docs.forEach(d => b.delete(d.ref));
   if (l.authUid) b.delete(doc(db, "gebruikers", l.authUid));
   if (g.exists()) b.delete(gRef);
   b.delete(doc(db, "leerlingen", l.id));

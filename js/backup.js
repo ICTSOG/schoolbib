@@ -30,6 +30,7 @@ export function renderBackup(root, ctx) {
   const datum = new Date().toISOString().slice(0, 10);
   const excel = (bladen, naam) => async () => {
     const data = await laadAlles(ctx.profiel, ["boeken", "exemplaren", "leerlingen", "uitleningen", "reservaties"]);
+    data.boeken = data.boeken.filter(b => !b.verwijderd);
     const r = rijen(ctx, data), X = await laadXLSX(), wb = X.utils.book_new();
     bladen.forEach(b => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(r[b]), b));
     X.writeFile(wb, `${naam}-${datum}.xlsx`);

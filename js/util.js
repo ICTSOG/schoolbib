@@ -16,6 +16,15 @@ export function h(tag, attrs = {}, ...kinderen) {
   return el;
 }
 
+// De ingebouwde append/prepend/replaceChildren begrijpen geen lijsten of lege waarden (null, false):
+// ze zouden er de tekst "[object HTMLElement]" van maken. Deze versie schikt dat voor de hele app.
+if (typeof Element !== "undefined") {
+  for (const naam of ["append", "prepend", "replaceChildren"]) {
+    const orig = Element.prototype[naam];
+    Element.prototype[naam] = function (...args) { return orig.apply(this, args.flat(Infinity).filter(x => x != null && x !== false)); };
+  }
+}
+
 export const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 export const splitLijst = (s) => [...new Set(String(s ?? "").split(/[,;\n]/).map(x => x.trim()).filter(Boolean))];
 export const uniek = (a) => [...new Set(a)];
@@ -24,10 +33,18 @@ export const sterren = (n) => "★".repeat(Math.round(n || 0)) + "☆".repeat(5 
 export const beschikbaar = (b) => (b.aantalExemplaren || 0) - (b.aantalUitgeleend || 0) - (b.aantalKlaar || 0);
 
 export function foutTekst(e) {
-  const c = e?.code || "";
-  if (c.includes("permission-denied")) return "Dit mag je niet doen (geen toegang).";
-  if (c.includes("unavailable") || c.includes("network")) return "Geen verbinding. Controleer je internet.";
-  return e?.message || "Er ging iets mis.";
+  const c = String(e?.code || "");
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  if (c.includes("permission-denied")) return "Dit mag je niet doen, of de school is niet actief.";
+  if (c.includes("unavailable") || c.includes("network") || offline) return "Geen verbinding. Controleer je internet en probeer opnieuw.";
+  if (c.includes("resource-exhausted")) return "De gratis dagelijkse limiet van de database is bereikt. Probeer morgen opnieuw of vraag de beheerder om het gebruik te bekijken.";
+  if (c.includes("unauthenticated")) return "Je bent afgemeld. Meld je opnieuw aan.";
+  if (c.includes("not-found")) return "Dit bestaat niet (meer).";
+  if (c.includes("deadline-exceeded") || c.includes("aborted")) return "Dat duurde te lang. Probeer het nog eens.";
+  if (c.includes("failed-precondition")) return "Een eenmalige instelling ontbreekt in Firebase (een index). Zie de installatiehandleiding, onderdeel “Indexen”.";
+  if (c.includes("too-many-requests")) return "Te veel pogingen. Wacht even en probeer later opnieuw.";
+  if (c) return "Er ging iets mis. Probeer het opnieuw. Blijft het gebeuren? Vernieuw de pagina.";
+  return e?.message || "Er ging iets mis. Probeer het opnieuw.";
 }
 
 export function melding(tekst, type = "ok") {
@@ -73,6 +90,6 @@ export function bewaarBestand(naam, inhoud, type) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 export async function laadXLSX() {
-  await laadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", () => window.XLSX);
+  await laadScript("vendor/xlsx.full.min.js", () => window.XLSX);
   return window.XLSX;
 }

@@ -1,10 +1,12 @@
 import { h, melding, foutTekst } from "./util.js";
 import { db, doc, updateDoc, deleteField } from "./firebase.js";
 import { LAYOUT, layoutVan, pasLayoutToe } from "./layout.js";
+import { aanDeSlag } from "./aandeslag.js";
 
-export function renderBeheer(root, ctx) {
+export async function renderBeheer(root, ctx) {
   const t = (href, icoon, tekst, uitleg) => h("a", { klas: "tegel klein", href }, h("span", { klas: "icoon" }, icoon), h("strong", {}, tekst), h("small", {}, uitleg));
-  root.append(h("h1", {}, "Beheer"), h("div", { klas: "tegels" },
+  const slag = await aanDeSlag(ctx).catch(() => null);
+  root.append(h("h1", {}, "Beheer"), slag, h("div", { klas: "tegels" },
     t("#/beheer/school", "🏫", "Schoolinstellingen", "Naam, logo, uitleentermijn, maximum"),
     t("#/beheer/layout", "🎨", "Layout", "Kleuren, raster, velden en filters"),
     t("#/velden", "🧩", "Extra velden", "Eigen velden bij boeken"),
@@ -12,7 +14,10 @@ export function renderBeheer(root, ctx) {
     t("#/statistieken", "📊", "Statistieken", "Meest gelezen, per maand, export"),
     t("#/backup", "💾", "Uitlijsten en back-up", "Alles exporteren naar Excel of JSON"),
     t("#/schooljaar", "🎓", "Schooljaarwissel", "Leerlingen doorschuiven of archiveren"),
-    t("#/archief", "📦", "Archief", "Gearchiveerde leerlingen")));
+    t("#/archief", "📦", "Archief", "Gearchiveerde leerlingen"),
+    t("#/onderhoud", "🧹", "Onderhoud en privacy", "Opruimen, anonimiseren, wissen"),
+    t("#/hulp/privacy", "🔒", "Privacy en GDPR", "Checklist en uitleg"),
+    t("#/hulp", "❓", "Handleidingen", "Voor leerkrachten en leerlingen")));
 }
 
 function schaalLogo(bestand) {
@@ -53,7 +58,7 @@ export function renderSchoolInstellingen(root, ctx) {
       e.preventDefault();
       const n = (i, min, maxw, d) => Math.max(min, Math.min(maxw, parseInt(i.value, 10) || d));
       const v = { naam: naam.value.trim(), uitleentermijnDagen: n(termijn, 1, 90, 14), maxBoekenPerLeerling: n(max, 1, 20, 3),
-        herinneringVoorDagen: n(voor, 0, 14, 3), reactiesModereren: modereer.checked, logo: logo || deleteField() };
+        herinneringVoorDagen: n(voor, 0, 14, 3), reactiesModereren: modereer.checked, logo: logo || deleteField(), instellingenBewaard: true };
       try {
         await updateDoc(doc(db, "scholen", s.id), v);
         Object.assign(s, v); if (!logo) delete s.logo;

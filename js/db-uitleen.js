@@ -43,9 +43,9 @@ export async function leenUit(p, school, leerling, boek, ex) {
     if (r.exists() && r.data().status === "klaar" && r.data().exemplaarId !== ex.id)
       throw new Error("Voor deze leerling staat een ander exemplaar klaar. Scan dat exemplaar.");
     t.update(exRef, { status: "uitgeleend", gereserveerdVoor: deleteField() });
-    t.update(boekRef, mijnHold
+    t.update(boekRef, { gewijzigd: serverTimestamp(), ...(mijnHold
       ? { aantalUitgeleend: increment(1), aantalKlaar: increment(-1), aantalUitleningen: increment(1) }
-      : { aantalUitgeleend: increment(1), aantalUitleningen: increment(1) });
+      : { aantalUitgeleend: increment(1), aantalUitleningen: increment(1) }) });
     if (r.exists()) t.delete(resRef);
     t.set(leenRef, {
       schoolId: p.schoolId, boekId: boek.id, boekTitel: boek.titel, exemplaarId: ex.id, barcode: ex.barcode,
@@ -68,11 +68,11 @@ export async function neemTerug(p, leen) {
     if (r && r.exists() && r.data().status === "wachtend") {
       t.update(exRef, { status: "gereserveerd", gereserveerdVoor: r.data().leerlingId });
       t.update(resRef, { status: "klaar", exemplaarId: leen.exemplaarId, klaarSinds: serverTimestamp() });
-      t.update(boekRef, { aantalUitgeleend: increment(-1), aantalKlaar: increment(1) });
+      t.update(boekRef, { gewijzigd: serverTimestamp(), aantalUitgeleend: increment(-1), aantalKlaar: increment(1) });
       return { klaarVoor: r.data().leerlingNaam, klas: r.data().klasNaam };
     }
     t.update(exRef, { status: "beschikbaar", gereserveerdVoor: deleteField() });
-    t.update(boekRef, { aantalUitgeleend: increment(-1) });
+    t.update(boekRef, { gewijzigd: serverTimestamp(), aantalUitgeleend: increment(-1) });
     return {};
   });
 }
@@ -94,7 +94,7 @@ export async function annuleerReservatie(p, res) {
       t.update(volgRef, { status: "klaar", exemplaarId: res.exemplaarId, klaarSinds: serverTimestamp() });
     } else {
       t.update(exRef, { status: "beschikbaar", gereserveerdVoor: deleteField() });
-      t.update(boekRef, { aantalKlaar: increment(-1) });
+      t.update(boekRef, { gewijzigd: serverTimestamp(), aantalKlaar: increment(-1) });
     }
   });
 }

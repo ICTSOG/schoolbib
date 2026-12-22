@@ -12,7 +12,7 @@ export async function renderStart(root, ctx) {
   const tegel = (href, icoon, tekst) => h("a", { klas: "tegel", href }, h("span", { klas: "icoon" }, icoon), h("strong", {}, tekst));
   const melding_ = h("div", {});
   root.append(h("h1", { klas: "welkom" }, `Hallo ${voornaam(ctx.profiel.naam)}! 👋`), melding_,
-    h("div", { klas: "tegels" }, tegel("#/zoeken", "🔍", "Boeken zoeken"), tegel("#/mijn", "📖", "Mijn boeken"), tegel("#/terugbrengen", "↩️", "Boek terugbrengen")));
+    h("div", { klas: "tegels" }, tegel("#/zoeken", "🔍", "Boeken zoeken"), tegel("#/mijn", "📖", "Mijn boeken"), tegel("#/terugbrengen", "↩️", "Boek terugbrengen"), tegel("#/hulp", "❓", "Hoe werkt het?")));
   try {
     const grens = Date.now() + (ctx.school.herinneringVoorDagen ?? 3) * DAG;
     const dringend = (await laadUitleningenLeerling(ctx.profiel, ctx.leerling.id)).filter(l => l.status === "uit" && !l.terugmelding && tijdMs(l.vervaldatum) <= grens);

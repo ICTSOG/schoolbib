@@ -1,6 +1,7 @@
 import { auth, sendPasswordResetEmail } from "./firebase.js";
 import { loginPersoneel, loginLeerling } from "./auth.js";
 import { startScanner, stopScanner } from "./scanner.js";
+import { bijInstalleerbaar, isIOS } from "./pwa.js";
 
 const $ = (id) => document.getElementById(id);
 const naarApp = () => location.replace("app.html");
@@ -38,7 +39,7 @@ $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   wisFout();
   $("knopInloggen").disabled = true;
-  try { await loginPersoneel($("email").value, $("ww").value); naarApp(); }
+  try { const p = await loginPersoneel($("email").value, $("ww").value); location.replace(p.rol === "superbeheerder" ? "super.html" : "app.html"); }
   catch (err) { fout(err.message); $("knopInloggen").disabled = false; }
 });
 
@@ -49,3 +50,6 @@ $("vergeten").addEventListener("click", async () => {
   try { await sendPasswordResetEmail(auth, e); } catch { /* we tonen altijd hetzelfde bericht */ }
   fout("Als dit e-mailadres bekend is, kreeg je een mail om je wachtwoord te wijzigen.");
 });
+
+bijInstalleerbaar((e) => { $("installeer").classList.remove("verborgen"); $("installeer").onclick = () => e.prompt(); });
+if (isIOS()) $("iosHint").classList.remove("verborgen");

@@ -123,3 +123,14 @@ table.lijst { width: 100%; border-collapse: collapse; background: #fff; }
   .klasblok { break-after: page; } .klasblok:last-child { break-after: auto; }
   table.lijst { font-size: 10.5pt; }
 }
+
+/* fase 4 */
+a.tab { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; padding: .4rem; }
+.sentinel { text-align: center; margin: 1rem 0; }
+.reskaart.uit { opacity: .6; }
+pre.onboarding { white-space: pre-wrap; background: #fff; border: 3px solid var(--rand); border-radius: 14px; padding: .8rem 1rem; font-family: inherit; }
+.aandeslag { background: #fff; border: 3px solid var(--blauw); border-radius: 20px; padding: .2rem 1.2rem .8rem; margin-bottom: 1rem; }
+.stappen { list-style: none; padding: 0; margin: .2rem 0; } .stappen li { padding: .25rem 0; } .stappen li.klaar a { color: #666; text-decoration: line-through; }
+.handleiding { max-width: 75ch; } .handleiding h2 { margin-top: 1.6rem; } .handleiding li { margin: .2rem 0; }
+#banner:empty { display: none; } #banner { padding-top: .5rem; padding-bottom: 0; }
+@media print { .offline, #banner { display: none !important; } }

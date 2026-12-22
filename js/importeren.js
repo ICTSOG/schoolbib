@@ -6,7 +6,7 @@ function laadXLSX() {
   return new Promise((ok, mis) => {
     if (window.XLSX) return ok();
     const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    s.src = "vendor/xlsx.full.min.js";
     s.onload = ok; s.onerror = mis;
     document.head.appendChild(s);
   });

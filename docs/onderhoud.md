@@ -27,6 +27,9 @@ De database heeft gratis limieten per dag (ongeveer 50.000 lezingen en 20.000 sc
 ## Zelf aangeleverde bibliotheken
 In de map `vendor/` staan kopieën van jsPDF, qrcode-generator, SheetJS en ZXing. Ze worden niet van het internet geladen (beter voor privacy en offline gebruik). Firebase zelf wordt geladen van `www.gstatic.com` (versie 10.12.2). Controleer een paar keer per jaar of er een nieuwere, stabiele versie is en test daarna de aanmelding, het uitlenen en het scannen.
 
+## ISBN-bronnen
+De app gebruikt twee gratis bronnen: Google Books en Open Library. Gaat het opzoeken plots slecht, dan geeft de app aan welke bron een probleem had. Meestal is dat een tijdelijke storing of een opgebruikt quotum (zie `docs/installatie.md`, onderdeel C2). Websites als bol.com, De Slegte of bibliotheek.be kunnen niet automatisch bevraagd worden: ze hebben geen open koppeling, en bibliotheek.be verbiedt automatisch gebruik. Voor Vlaamse metadata bestaan de Boekenbank van Meta4Books en de Vlaamse Centrale Catalogus (Cultuurconnect); beide zijn niet vrij toegankelijk. Wie er toegang toe wil, vraagt dat best rechtstreeks aan.
+
 ## Als iets misgaat
 - **Iedereen kan plots niet aanmelden**: controleer `js/firebase-config.js` en de lijst met geautoriseerde domeinen.
 - **Verkeerde of oude gegevens op één toestel**: Meer → Hulp → *Gegevens op dit toestel vernieuwen*.

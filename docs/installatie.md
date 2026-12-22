@@ -23,6 +23,12 @@ Zonder deze index werkt alles, maar worden bij elke start alle boeken opnieuw ge
 - **Makkelijkst**: meld je aan als beheerder van een school. Verschijnt er bovenaan een gele melding “Eenmalige instelling voor snel laden”, klik dan op de link en bevestig. Het aanmaken duurt enkele minuten.
 - **Zelf**: Firestore → **Indexen → Samengesteld → Index toevoegen**. Collectie-ID `boeken`, velden `schoolId` (oplopend) en `gewijzigd` (oplopend), bereik **Collectie**.
 
+## C2. Optioneel: meer ISBN-opzoekingen (eigen Google Books-sleutel)
+De app zoekt gegevens bij **Google Books** en **Open Library**. Zonder sleutel deelt Google een gratis quotum per internetverbinding; een school met veel scans kan dat opmaken. Met een eigen gratis sleutel heb je een eigen quotum.
+1. Ga naar de **Google Cloud-console** (hetzelfde project als Firebase) → **API’s en services → Bibliotheek** → zoek **Books API** → **Inschakelen**.
+2. **Inloggegevens → Inloggegevens maken → API-sleutel**. Beperk de sleutel: *Toepassingsbeperkingen* = websites (`https://jouwnaam.github.io/*`) en *API-beperkingen* = Books API.
+3. Zet de sleutel in `js/firebase-config.js`, in dezelfde lijst, als laatste regel: `googleBooksKey: "AIza…"` (let op de komma na de vorige regel).
+
 ## D. Een school toevoegen
 1. Meld je aan op de app met je superbeheerder-account. Je komt op **Scholen**.
 2. Vul onder **Nieuwe school registreren** de schoolnaam en de gegevens van de eerste beheerder in.

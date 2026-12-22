@@ -134,3 +134,5 @@ pre.onboarding { white-space: pre-wrap; background: #fff; border: 3px solid var(
 .handleiding { max-width: 75ch; } .handleiding h2 { margin-top: 1.6rem; } .handleiding li { margin: .2rem 0; }
 #banner:empty { display: none; } #banner { padding-top: .5rem; padding-bottom: 0; }
 @media print { .offline, #banner { display: none !important; } }
+
+a.chip { text-decoration: none; color: inherit; display: inline-block; }

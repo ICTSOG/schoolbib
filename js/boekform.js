@@ -1,5 +1,6 @@
 import { h, splitLijst, uniek, melding, foutTekst } from "./util.js";
-import { schoonIsbn, isbnGeldig, naarIsbn13, zoekIsbn } from "./isbn.js";
+import { schoonIsbn, isbnGeldig, naarIsbn13, zoekIsbn, zoekLinks } from "./isbn.js";
+import { googleBooksKey } from "./firebase.js";
 import { scanDialoog } from "./scanner.js";
 import { bewaarBoek, laadBoek, laadNotitie } from "./db.js";
 import { coverEl } from "./boeken.js";
@@ -15,6 +16,7 @@ export async function renderForm(root, ctx, id) {
   const f = {};
   const waarschuwing = h("div", {});
   const status = h("small", { klas: "status" });
+  const zoekBox = h("div", {});
   const coverBox = h("div", { klas: "cover-voorbeeld" });
 
   const waarden = (veld) => uniek(ctx.boeken.flatMap(b => [].concat(b[veld] ?? [])).filter(Boolean)).sort();
@@ -47,12 +49,23 @@ export async function renderForm(root, ctx, id) {
     const dubbel = ctx.boeken.find(b => b.isbn === isbn13 && b.id !== id);
     if (dubbel) waarschuwing.append(h("div", { klas: "melding waarschuwing" }, "Dit boek staat al in de bibliotheek: ",
       h("a", { href: `#/boek/${dubbel.id}` }, dubbel.titel), ". Nog een exemplaar erbij? Open dat boek en verhoog het aantal exemplaren."));
-    status.textContent = "Even zoeken…";
-    const g = await zoekIsbn(isbn13);
-    if (!g) { status.textContent = "Niets gevonden. Vul de gegevens zelf in."; return; }
+    status.textContent = "Even zoeken bij Google Books en Open Library…";
+    zoekBox.replaceChildren();
+    const g = await zoekIsbn(isbn13, { googleSleutel: googleBooksKey });
+    const probleem = g.mislukt.length ? ` Probleem bij: ${g.mislukt.join(", ")}. Probeer later opnieuw.` : "";
+    const links = () => zoekBox.append(h("div", { klas: "chips" }, zoekLinks(isbn13).map(([naam, url]) =>
+      h("a", { klas: "chip", href: url, target: "_blank", rel: "noopener noreferrer" }, `${naam} ↗`))),
+      h("small", {}, "Deze websites openen in een nieuw tabblad. Kopieer de gegevens zelf over."));
+    if (g.leeg) {
+      status.textContent = `Niets gevonden bij ${g.geprobeerd.join(" en ")}.${probleem} Vul de gegevens zelf in of zoek verder:`;
+      links();
+      return;
+    }
     vul(f.titel, g.titel); vul(f.auteur, g.auteur); vul(f.uitgever, g.uitgever);
     vul(f.samenvatting, g.samenvatting); vul(f.coverUrl, g.coverUrl);
-    status.textContent = "Gegevens gevonden. Controleer ze en pas aan waar nodig.";
+    const mist = [["titel", "titel"], ["auteur", "auteur"], ["uitgever", "uitgever"], ["samenvatting", "samenvatting"], ["coverUrl", "cover"]].filter(([k]) => !g[k]).map(([, t]) => t);
+    status.textContent = `Gevonden via ${g.bronnen.join(" en ")}.${mist.length ? ` Ontbreekt nog: ${mist.join(", ")}.` : ""}${probleem} Controleer de gegevens.`;
+    if (mist.length) links();
     toonCover();
   }
 
@@ -148,7 +161,7 @@ export async function renderForm(root, ctx, id) {
             if (!isbnGeldig(s)) return "Dat is geen ISBN-code. Probeer opnieuw.";
             f.isbn.value = s; zoek(s); return true;
           }) }, "📷 Scan")),
-      status, waarschuwing),
+      status, zoekBox, waarschuwing),
     rijVeld("Titel *", f.titel), rijVeld("Auteur", f.auteur),
     h("div", { klas: "formrij" }, h("label", {}, "Cover (link)", f.coverUrl),
       h("small", {}, "Wordt automatisch ingevuld bij ISBN-zoeken. Je kan ook zelf een https-link plakken."), coverBox),

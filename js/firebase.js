@@ -11,7 +11,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const app = initializeApp(firebaseConfig);
+// Optioneel: een eigen (gratis) Google Books-sleutel verhoogt de ISBN-zoekcapaciteit. Zie docs/installatie.md.
+export const googleBooksKey = firebaseConfig.googleBooksKey || "";
+const { googleBooksKey: _g, ...firebaseOpties } = firebaseConfig;
+const app = initializeApp(firebaseOpties);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
@@ -19,7 +22,7 @@ export const db = getFirestore(app);
 let sec = null;
 export async function secundaireAuth() {
   if (!sec) {
-    sec = getAuth(initializeApp(firebaseConfig, "secundair"));
+    sec = getAuth(initializeApp(firebaseOpties, "secundair"));
     await setPersistence(sec, inMemoryPersistence);
   }
   return sec;

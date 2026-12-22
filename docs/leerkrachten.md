@@ -31,7 +31,9 @@ Onder **Herinneringen** zie je welke boeken te laat zijn of binnenkort terug moe
 2. Typ het ISBN of tik op **Scan**. Titel, auteur, samenvatting en cover worden ingevuld. Controleer ze.
 3. Kies het aantal exemplaren. Druk daarna etiketten af via **Meer → Etiketten** en plak ze op de boeken.
 
-Veel boeken tegelijk? Gebruik **Meer → Boeken importeren**.
+**Vindt de app niets?** Vlaamse jeugdboeken en schoolboeken staan niet altijd in de gratis bronnen (Google Books en Open Library). Je krijgt dan knoppen om zelf verder te zoeken (bol.com, bibliotheek.be, De Slegte, …). Kopieer de titel en auteur over, en bewaar het boek.
+
+Veel boeken tegelijk? Gebruik **Meer → Boeken importeren**. Heb je enkel een lijst met ISBN’s? Importeer die lijst en kies bij de controle **Ontbrekende gegevens aanvullen via ISBN**. Rijen die niets opleveren, vul je daarna zelf aan.
 
 ## Reacties van leerlingen
 Onder **Meer → Beoordelingen** keur je reacties goed voor ze zichtbaar worden voor andere leerlingen.

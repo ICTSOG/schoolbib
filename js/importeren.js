@@ -1,5 +1,6 @@
 import { h, norm, splitLijst, melding, foutTekst } from "./util.js";
-import { schoonIsbn, isbnGeldig, naarIsbn13 } from "./isbn.js";
+import { schoonIsbn, isbnGeldig, naarIsbn13, zoekIsbn } from "./isbn.js";
+import { googleBooksKey } from "./firebase.js";
 import { importeerBoeken, laadBoeken } from "./db.js";
 
 function laadXLSX() {
@@ -43,6 +44,7 @@ export function renderImport(root, ctx) {
   const DOELEN = [...BASIS, ...doel.map(v => ({ sleutel: "extra:" + v.sleutel, label: v.label + " (extra)", extra: v, gok: [norm(v.label)] }))];
   const inhoud = h("div", {});
   let bewaardeKoppen = [];
+  const verrijkt = new Map(); // rij-index -> gegevens die online gevonden zijn
   root.append(h("a", { klas: "terug", href: "#/boeken" }, "← Alle boeken"), h("h1", {}, "Boeken importeren"), inhoud);
 
   // STAP 1: bestand kiezen
@@ -106,6 +108,12 @@ export function renderImport(root, ctx) {
         genres: splitLijst(get("genres")), themas: splitLijst(get("themas")), trefwoorden: splitLijst(get("trefwoorden")),
         coverUrl: get("coverUrl"), isbn: "", aantalExemplaren: 1, beoordeling: 0, extra: {}
       };
+      const online = verrijkt.get(i);
+      if (online) {
+        const was = data.titel;
+        for (const k of ["titel", "auteur", "uitgever", "samenvatting", "coverUrl"]) if (!data[k] && online[k]) data[k] = online[k];
+        if (!was || online.bronnen?.length) opm.push(`Aangevuld via ${online.bronnen.join(" en ")}`);
+      }
       if (!data.titel) fouten.push("Titel ontbreekt");
       if (data.titel.length > 250) fouten.push("Titel is te lang");
       const ruw = schoonIsbn(get("isbn"));
@@ -151,6 +159,31 @@ export function renderImport(root, ctx) {
     const bijwerken = () => { knop.textContent = `📥 Importeer ${aantalKies()} boeken`; knop.disabled = aantalKies() === 0; };
     const nFout = recs.filter(r => r.fouten.length).length, nDub = recs.filter(r => r.dubbel).length;
 
+    // Ontbrekende gegevens (titel, auteur, uitgever, samenvatting, cover) online aanvullen via het ISBN
+    const mist = (r) => !r.data.titel || !r.data.auteur || !r.data.uitgever || !r.data.samenvatting || !r.data.coverUrl;
+    const kandidaten = () => recs.filter(r => isbnGeldig(schoonIsbn(r.data.isbn)) && mist(r) && !verrijkt.has(r.nr - 2));
+    const aantalKandidaten = kandidaten().length;
+    let bezig = false, stop = false;
+    const verrijkKnop = h("button", { klas: "knop oranje", type: "button" }, `🔎 Ontbrekende gegevens aanvullen via ISBN (${aantalKandidaten})`);
+    verrijkKnop.onclick = async () => {
+      if (bezig) { stop = true; return; }
+      const lijst = kandidaten().slice(0, 150); // per keer maximaal 150, om de bronnen niet te overbelasten
+      bezig = true; stop = false;
+      let k = 0, gevonden = 0, problemen = 0;
+      for (const r of lijst) {
+        if (stop) break;
+        verrijkKnop.textContent = `⏹️ Stop (${++k} van ${lijst.length})`;
+        try {
+          const g = await zoekIsbn(r.data.isbn, { googleSleutel: googleBooksKey, zonderCoverTest: true });
+          if (g.leeg && g.mislukt.length) problemen++; else { verrijkt.set(r.nr - 2, g); if (!g.leeg) gevonden++; }
+        } catch { problemen++; }
+        await new Promise(ok => setTimeout(ok, 350));
+      }
+      bezig = false;
+      melding(`${gevonden} boeken aangevuld.${problemen ? ` ${problemen} keer lukte het opzoeken niet (probeer later opnieuw).` : ""}`, problemen ? "fout" : "ok");
+      stap3(rijen, mapping);
+    };
+
     const rijEls = recs.map(r => {
       const cb = h("input", { type: "checkbox", checked: r.kies, disabled: r.fouten.length > 0, "aria-label": `Rij ${r.nr} importeren`,
         onchange: (e) => { r.kies = e.target.checked; bijwerken(); } });
@@ -178,7 +211,8 @@ export function renderImport(root, ctx) {
       h("div", { klas: "scroll" }, h("table", { klas: "lijst import" },
         h("thead", {}, h("tr", {}, ["", "Rij", "Titel", "Auteur", "ISBN", "Aantal", "Opmerking"].map(t => h("th", {}, t)))),
         h("tbody", {}, rijEls))),
-      h("div", { klas: "acties" }, knop, h("button", { klas: "knop licht", type: "button", onclick: () => stap2(bewaardeKoppen, rijen) }, "⬅️ Terug")));
+      aantalKandidaten > 0 && h("div", { klas: "melding waarschuwing" }, `${aantalKandidaten} rijen hebben een geldig ISBN maar missen gegevens. Je kan die online laten aanvullen (Google Books en Open Library). Niet alles wordt gevonden: Vlaamse jeugdboeken staan er soms niet in.`),
+      h("div", { klas: "acties" }, aantalKandidaten > 0 && verrijkKnop, knop, h("button", { klas: "knop licht", type: "button", onclick: () => stap2(bewaardeKoppen, rijen) }, "⬅️ Terug")));
     bijwerken();
   }
   stap1();

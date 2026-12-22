@@ -5,4 +5,6 @@ export const firebaseConfig = {
   authDomain: "VUL_IN.firebaseapp.com",
   projectId: "VUL_IN",
   appId: "VUL_IN"
+  // Optioneel (voor meer ISBN-opzoekingen), zie docs/installatie.md:
+  // , googleBooksKey: "AIza…"
 };

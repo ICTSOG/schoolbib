@@ -1,5 +1,7 @@
-// ISBN-hulp en opzoeken via openbare API's (gratis, zonder sleutel).
-// Plus directe zoeklinks voor Belgische/Nederlandse boekhandels en educatieve uitgeverijen.
+// ISBN-hulp en opzoeken via openbare API's (gratis, zonder sleutel) + optionele Cloudflare Worker proxy.
+// Vul hieronder de URL van je eigen Cloudflare Worker in (zie cloudflare-worker.js).
+const PROXY_URL = "https://schoolbib-isbn-proxy.dominique-fortain.workers.dev/"; // bv. "https://schoolbib-isbn-proxy.<jouw-naam>.workers.dev"
+
 export const schoonIsbn = (s) => String(s ?? "").replace(/[^0-9Xx]/g, "").toUpperCase();
 
 export function isbnGeldig(c) {
@@ -26,8 +28,6 @@ export function naarIsbn13(c) {
 }
 
 // Externe zoekbronnen voor snelle handmatige controle of aanvulling (openen in nieuw tabblad).
-// Deze websites blokkeren rechtstreekse browser-API-aanvragen (CORS), maar via een directe link
-// kan je met 1 klik metadata en een cover-link opzoeken.
 export function externeBronnen(isbn, titel = "") {
   const q = encodeURIComponent(isbn || titel || "");
   if (!q) return [];
@@ -45,6 +45,22 @@ export function externeBronnen(isbn, titel = "") {
     { naam: "Pelckmans", url: `https://www.pelckmans.be/search?q=${q}` },
     { naam: "Zwijsen", url: `https://www.zwijsen.be/?s=${q}` }
   ];
+}
+
+async function viaProxy(isbn) {
+  if (!PROXY_URL) return null;
+  const r = await fetch(`${PROXY_URL.replace(/\/$/, "")}?isbn=${encodeURIComponent(isbn)}`);
+  if (!r.ok) return null;
+  const d = await r.json();
+  if (!d?.gevonden) return null;
+  return {
+    titel: d.titel || "",
+    auteur: d.auteur || "",
+    uitgever: d.uitgever || "",
+    samenvatting: d.samenvatting || "",
+    coverUrl: d.coverUrl || "",
+    genres: []
+  };
 }
 
 async function googleBooks(isbn) {
@@ -90,15 +106,16 @@ function afbeeldingBestaat(url) {
   });
 }
 
-// Beide openbare API-bronnen tegelijk; lege velden van de ene worden aangevuld door de andere.
+// Alle bronnen tegelijk; lege velden van de ene worden aangevuld door de andere.
 export async function zoekIsbn(isbn) {
-  const [g, o] = await Promise.allSettled([googleBooks(isbn), openLibrary(isbn)]);
+  const [p, g, o] = await Promise.allSettled([viaProxy(isbn), googleBooks(isbn), openLibrary(isbn)]);
+  const proxy = p.status === "fulfilled" ? p.value : null;
   const a = g.status === "fulfilled" ? g.value : null;
   const b = o.status === "fulfilled" ? o.value : null;
-  if (!a && !b) return null;
+  if (!proxy && !a && !b) return null;
   const res = {};
   for (const k of ["titel", "auteur", "uitgever", "samenvatting", "coverUrl"]) {
-    res[k] = a?.[k] || b?.[k] || "";
+    res[k] = proxy?.[k] || a?.[k] || b?.[k] || "";
   }
   res.genres = [...new Set([...(a?.genres || []), ...(b?.genres || [])])];
   if (!res.coverUrl) {

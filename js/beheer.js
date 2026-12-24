@@ -76,8 +76,8 @@ export function renderSchoolInstellingen(root, ctx) {
       h("button", { klas: "knop groen", type: "submit" }, "💾 Bewaren")));
 }
 
-const FILTERS = { genre: "Genre", thema: "Thema", niveau: "Leesniveau", standplaats: "Standplaats", beschik: "Beschikbaarheid", beoordeling: "Beoordeling" };
-const VELDEN = { isbn: "ISBN", uitgever: "Uitgever", niveau: "Leesniveau", genres: "Genre", themas: "Thema", trefwoorden: "Trefwoorden", standplaats: "Standplaats", exemplaren: "Aantal exemplaren", extra: "Extra velden" };
+const FILTERS = { medium: "Medium", genre: "Genre", thema: "Thema", niveau: "Leesniveau", standplaats: "Standplaats", beschik: "Beschikbaarheid", beoordeling: "Beoordeling" };
+const VELDEN = { medium: "Medium", paginas: "Pagina’s", publicatie: "Publicatiedatum", isbn: "ISBN", uitgever: "Uitgever", niveau: "Leesniveau", genres: "Genre", themas: "Thema", trefwoorden: "Trefwoorden", standplaats: "Standplaats", exemplaren: "Aantal exemplaren", extra: "Extra velden" };
 const SORT = { titel: "Titel", auteur: "Auteur", recent: "Recent toegevoegd", gelezen: "Meest gelezen", score: "Beste beoordeling" };
 
 export function renderLayout(root, ctx) {

@@ -81,7 +81,7 @@ async function route() {
         else if (d[1] === "layout") renderLayout(doel, ctx);
         else await renderBeheer(doel, ctx);
         break;
-      case "gebruikers": eis(ctx.beheerder); await renderGebruikers(doel, ctx); break;
+      case "gebruikers": eis(ctx.beheerder); await renderGebruikers(doel, ctx, d[1] === "leerlingen" ? "leerlingen" : "personeel"); break;
       case "statistieken": eis(ctx.beheerder); await renderStatistieken(doel, ctx); break;
       case "backup": eis(ctx.beheerder); renderBackup(doel, ctx); break;
       case "schooljaar": eis(ctx.beheerder); await renderSchooljaar(doel, ctx); break;

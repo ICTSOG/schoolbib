@@ -1,8 +1,8 @@
 // Layout-instellingen van de school (kleuren, raster, zichtbare velden en filters).
 export const LAYOUT = {
   kleur: "#3f7fe8", accent: "#ffb347", kolommen: 0, coverBreedte: 150, sortering: "titel",
-  filters: { genre: true, thema: true, niveau: true, standplaats: true, beschik: true, beoordeling: true },
-  velden: { isbn: true, uitgever: true, niveau: true, genres: true, themas: true, trefwoorden: true, standplaats: true, exemplaren: true, extra: true }
+  filters: { medium: true, genre: true, thema: true, niveau: true, standplaats: true, beschik: true, beoordeling: true },
+  velden: { medium: true, paginas: true, publicatie: true, isbn: true, uitgever: true, niveau: true, genres: true, themas: true, trefwoorden: true, standplaats: true, exemplaren: true, extra: true }
 };
 const hex = (x, d) => /^#[0-9a-f]{6}$/i.test(x || "") ? x : d;
 

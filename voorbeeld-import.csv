@@ -1,4 +1,7 @@
-Titel,Auteur,ISBN,Uitgever,Samenvatting,AVI,Genre,Thema,Trefwoorden,Standplaats,Aantal,Beoordeling,Cover,Notities
-Het geheim van de schoolzolder,Voorbeeld Schrijver,9789000000005,Voorbeeld Uitgeverij,Drie vrienden ontdekken een geheime deur.,AVI-M4,Avontuur,"vriendschap, geheimen",zolder; spannend,Klas 3A,2,4,,Schenking van de oudercommissie
-De kleine draak,Voorbeeld Schrijver,9789000000012,Voorbeeld Uitgeverij,Een draak die niet kan vuurspuwen.,AVI-E3,Fantasie,"dieren, moed",draak,Kast 1,1,5,,
-Dagboek van een regenwolk,Een Auteur,,Voorbeeld Uitgeverij,Een wolk vertelt over zijn reizen.,AVI-M5,Poëzie,weer,,Kast 2,1,,,
+Auteur,Titel,ISBN,Medium,Pagina's,Uitgever,Publicatie Datum,Genre,Toegevoegd Datum
+Voorbeeld Schrijver,Het geheim van de schoolzolder,9789000000005,Boek,128,Voorbeeld Uitgeverij,2019,"Avontuur, Mysterie",17/05/2024
+Voorbeeld Schrijver,De kleine draak,9789000000012,Boek,64,Voorbeeld Uitgeverij,2021-03-01,Fantasie,2024-05-17
+Een Auteur,Robbe en Bas: een strip,,Strip,48,Voorbeeld Uitgeverij,2020,Humor,
+,Kinderliedjes voor onderweg,5012345678900,CD,,Voorbeeld Muziek,2018,Muziek,12-9-2023
+,Kijk! Het weer in beeld,,DVD,,Voorbeeld Film,2017,Documentaire,
+,Zoo Magazine april,,Magazine,32,Voorbeeld Uitgeverij,2024-04,Dieren,1/5/2024

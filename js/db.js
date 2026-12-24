@@ -3,6 +3,7 @@ import {
 } from "./firebase.js";
 import { norm } from "./util.js";
 import { leesCache, bewaarCache, wisCache } from "./boekcache.js";
+import { mediumVan } from "./medium.js";
 
 // Elke zoekopdracht filtert op de eigen school (de regels eisen dit).
 export function schoolQuery(naam, profiel, ...extra) {
@@ -23,7 +24,7 @@ const plat = (data) => {
 
 function metZoek(id, data) {
   const b = { id, ...data };
-  b._zoek = norm([b.titel, b.auteur, b.isbn, b.uitgever, b.niveau, b.standplaats,
+  b._zoek = norm([b.titel, b.auteur, b.isbn, b.uitgever, b.niveau, b.standplaats, mediumVan(b),
     ...(b.themas || []), ...(b.genres || []), ...(b.trefwoorden || [])].join(" "));
   b._ms = ms(data.aangemaakt) || Date.now();
   b._gew = ms(data.gewijzigd);
@@ -165,7 +166,8 @@ export async function importeerBoeken(profiel, records, voortgang) {
     const ref = doc(collection(db, "boeken"));
     batch.set(ref, {
       ...r.data, schoolId: profiel.schoolId,
-      aantalUitgeleend: 0, aantalUitleningen: 0, aangemaakt: serverTimestamp(), gewijzigd: serverTimestamp()
+      aantalUitgeleend: 0, aantalUitleningen: 0, gewijzigd: serverTimestamp(),
+      aangemaakt: r.aangemaakt ? Timestamp.fromDate(r.aangemaakt) : serverTimestamp() // datum uit het bestand behouden
     });
     for (let i = 0; i < n; i++) batch.set(doc(collection(db, "exemplaren")), nieuwExemplaar(profiel, ref.id));
     batch.set(doc(db, "boekNotities", ref.id), { schoolId: profiel.schoolId, tekst: r.notitie || "" });

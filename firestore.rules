@@ -100,6 +100,15 @@ service cloud.firestore {
       allow delete: if personeel() && eigenSchool(resource.data.schoolId);
     }
 
+    // Tijdelijke wachtwoorden van personeel (zolang ze niet zelf gewijzigd zijn): enkel de verantwoordelijke.
+    match /gebruikersGeheimen/{uid} {
+      allow read: if verantwoordelijke() && (resource == null || eigenSchool(resource.data.schoolId));
+      allow create: if verantwoordelijke() && eigenSchool(request.resource.data.schoolId);
+      allow update: if verantwoordelijke() && eigenSchool(resource.data.schoolId) && schoolBlijftGelijk();
+      allow delete: if verantwoordelijke() && eigenSchool(resource.data.schoolId);
+      allow create: if superbeheerder();
+    }
+
     // Geheime code achter de QR-code van een leerling: enkel personeel.
     match /leerlingGeheimen/{id} {
       allow read: if personeel() && (resource == null || eigenSchool(resource.data.schoolId));

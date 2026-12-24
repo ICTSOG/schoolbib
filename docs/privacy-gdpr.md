@@ -6,7 +6,7 @@ Dit is praktische informatie, geen juridisch advies. Laat de keuzes nakijken doo
 - **Leerlingen**: naam, klas en (optioneel) het leerling-ID uit jullie administratie.
 - **Gebruik van de bibliotheek**: welke boeken een leerling leende en wanneer, reservaties, sterren en korte reacties.
 - **Inlog van leerlingen**: een anoniem account (zonder echt e-mailadres) en een geheime code in de QR-code. In de QR-code staat geen naam.
-- **Personeel**: naam, e-mailadres en rol.
+- **Personeel**: naam, e-mailadres en rol. Het **tijdelijke wachtwoord** dat de verantwoordelijke bij het aanmaken instelde, wordt bewaard (enkel leesbaar voor de verantwoordelijke van de school) zodat het kan worden aangepast of ingekeken zolang de persoon het niet zelf wijzigde. Het wordt gewist bij verwijderen van de gebruiker. Wachtwoorden die mensen zelf kiezen, zijn voor niemand leesbaar.
 - **Niet bewaard**: geboortedatum, adres, foto’s, e-mailadressen van leerlingen of ouders.
 
 ## 2. Waarom en op welke grond?

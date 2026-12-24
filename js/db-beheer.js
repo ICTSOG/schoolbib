@@ -1,6 +1,6 @@
 import {
-  auth, db, doc, getDocs, collection, where, setDoc, updateDoc, writeBatch, serverTimestamp,
-  secundaireAuth, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail
+  auth, db, doc, getDoc, getDocs, collection, where, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp,
+  secundaireAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, updatePassword, deleteUser, signOut, sendPasswordResetEmail
 } from "./firebase.js";
 import { schoolQuery } from "./db.js";
 import { laadOpenUitleningen, laadReservaties } from "./db-uitleen.js";
@@ -23,6 +23,48 @@ export async function maakPersoneel(p, v) {
   }
   await signOut(sec);
   await setDoc(doc(db, "gebruikers", uid), { schoolId: p.schoolId, rol: v.rol, naam: v.naam, email: v.email, actief: true });
+  // Het tijdelijke wachtwoord blijft bewaard zolang de gebruiker het niet zelf wijzigde (enkel leesbaar voor de verantwoordelijke).
+  await setDoc(doc(db, "gebruikersGeheimen", uid), { schoolId: p.schoolId, wachtwoord: v.wachtwoord }).catch(() => {}); // zonder dit kan het wachtwoord later niet door de beheerder aangepast worden
+}
+
+export async function laadPersoneelGeheimen(p) {
+  const s = await getDocs(schoolQuery("gebruikersGeheimen", p));
+  return new Map(s.docs.map(d => [d.id, d.data().wachtwoord]));
+}
+
+async function meldAanMetTijdelijk(g, wachtwoord) {
+  const sec = await secundaireAuth();
+  return (await signInWithEmailAndPassword(sec, g.email, wachtwoord)).user;
+}
+
+// Een wachtwoord van een ander kan je in Firebase enkel wijzigen als je het huidige kent.
+// Dat is hier alleen het geval zolang de gebruiker het tijdelijke wachtwoord niet zelf veranderde.
+export async function zetPersoneelWachtwoord(p, g, nieuw) {
+  if (String(nieuw).length < 8) throw new Error("Kies een wachtwoord van minstens 8 tekens.");
+  const gRef = doc(db, "gebruikersGeheimen", g.id);
+  const s = await getDoc(gRef);
+  if (!s.exists() || !g.email) throw new Error("Van deze gebruiker is geen tijdelijk wachtwoord bekend. Stuur een wachtwoordmail.");
+  let user;
+  try { user = await meldAanMetTijdelijk(g, s.data().wachtwoord); }
+  catch { await deleteDoc(gRef); throw new Error("Deze gebruiker koos zelf een wachtwoord en niemand kan dat wijzigen. Stuur een wachtwoordmail."); }
+  await updatePassword(user, nieuw);
+  await signOut(await secundaireAuth());
+  await setDoc(gRef, { schoolId: p.schoolId, wachtwoord: nieuw });
+}
+
+// Verwijdert het profiel. Het Firebase-account zelf kan enkel mee verdwijnen als het tijdelijke wachtwoord nog geldt.
+export async function verwijderPersoneel(p, g) {
+  const gRef = doc(db, "gebruikersGeheimen", g.id);
+  const s = await getDoc(gRef);
+  let accountVerwijderd = false;
+  if (s.exists() && g.email) {
+    try { await deleteUser(await meldAanMetTijdelijk(g, s.data().wachtwoord)); accountVerwijderd = true; } catch { /* zelf gekozen wachtwoord */ }
+  }
+  const b = writeBatch(db);
+  b.delete(doc(db, "gebruikers", g.id));
+  if (s.exists()) b.delete(gRef);
+  await b.commit();
+  return { accountVerwijderd };
 }
 export const wijzigGebruiker = (uid, velden) => updateDoc(doc(db, "gebruikers", uid), velden);
 export const stuurResetMail = (email) => sendPasswordResetEmail(auth, email);

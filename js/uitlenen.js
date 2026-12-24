@@ -13,6 +13,8 @@ export async function vindBoek(ctx, tekst) {
   const t = tekst.trim();
   const isbn = schoonIsbn(t);
   if (isbnGeldig(isbn)) { const b = ctx.boeken.find(x => x.isbn === naarIsbn13(isbn)); return b ? { boek: b, ex: null } : null; }
+  const cijfers = t.replace(/\s/g, "");
+  if (/^\d{8,14}$/.test(cijfers)) { const b = ctx.boeken.find(x => x.isbn === cijfers); if (b) return { boek: b, ex: null }; } // barcode van dvd, cd of magazine
   const ex = await zoekExemplaar(ctx.profiel, t.toUpperCase());
   if (ex) { const b = ctx.boeken.find(x => x.id === ex.boekId); return b ? { boek: b, ex } : null; }
   return null;

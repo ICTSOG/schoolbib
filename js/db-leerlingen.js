@@ -99,11 +99,13 @@ export async function laadGeheimen(ids) {
 }
 
 // Verloren kaartje: nieuwe code, het oude kaartje werkt niet meer.
-export async function nieuweKaartcode(profiel, l) {
+export async function nieuweKaartcode(profiel, l, eigenCode) {
+  if (eigenCode !== undefined && (eigenCode.length < 8 || /[|\s]/.test(eigenCode)))
+    throw new Error("Kies een wachtwoord van minstens 8 tekens, zonder spaties of het teken |.");
   const gRef = doc(db, "leerlingGeheimen", l.id);
   const g = await getDoc(gRef);
   if (!g.exists()) throw new Error("Voor deze leerling is nog geen kaartje gemaakt.");
-  const oud = g.data().code, nieuw = nieuweCode();
+  const oud = g.data().code, nieuw = eigenCode || nieuweCode();
   const sec = await secundaireAuth();
   const { user } = await signInWithEmailAndPassword(sec, leerlingEmail(l.id), oud);
   await setDoc(gRef, { schoolId: profiel.schoolId, code: nieuw });
@@ -135,4 +137,21 @@ export async function verwijderLeerling(profiel, l) {
   if (g.exists()) b.delete(gRef);
   b.delete(doc(db, "leerlingen", l.id));
   await b.commit();
+}
+
+export async function laadLeerlingCode(l) {
+  const g = await getDoc(doc(db, "leerlingGeheimen", l.id));
+  return g.exists() ? g.data().code : null;
+}
+
+// Meerdere leerlingen verwijderen; wie niet kan (bv. nog een boek uit) wordt gemeld.
+export async function verwijderLeerlingen(profiel, lijst, voortgang) {
+  const mislukt = [];
+  let verwijderd = 0;
+  for (const [i, l] of lijst.entries()) {
+    voortgang?.(i + 1, lijst.length);
+    try { await verwijderLeerling(profiel, l); verwijderd++; }
+    catch (e) { mislukt.push({ naam: l.naam, reden: e.message }); }
+  }
+  return { verwijderd, mislukt };
 }

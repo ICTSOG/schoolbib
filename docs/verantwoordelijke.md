@@ -10,7 +10,20 @@ Onder **Meer → Beheer** staat bovenaan een lijstje “Aan de slag” dat zichz
 6. **Leerkrachten uitnodigen** onder Gebruikers en rollen.
 
 ## Gebruikers en rollen
-Onder **Beheer → Gebruikers en rollen** maak je leerkrachten of extra beheerders aan met een tijdelijk wachtwoord. Zij kiezen daarna zelf een wachtwoord via “Wachtwoord vergeten?”. Een leerkracht beheert leerlingen, uitleningen en boeken. Instellingen, gebruikers, statistieken en schooljaarwissel zijn enkel voor jou.
+Onder **Beheer → Gebruikers en rollen** zie je twee tabbladen.
+
+**Personeel** (leerkrachten en beheerders)
+- **Aanmaken** met een tijdelijk wachtwoord. De persoon kiest daarna zelf een wachtwoord via “Wachtwoord vergeten?”.
+- **Inkijken**: naam, e-mailadres, rol en status. Het tijdelijke wachtwoord kan je tonen zolang de persoon het niet zelf wijzigde.
+- **Wachtwoord**: stuur een wachtwoordmail, of stel zelf een nieuw wachtwoord in. Dat laatste kan enkel zolang de persoon nog het tijdelijke wachtwoord gebruikt: Firebase laat niet toe dat iemand het wachtwoord van een ander wijzigt als hij het huidige niet kent. Koos de persoon zelf een wachtwoord, dan stuur je een wachtwoordmail.
+- **Uitschakelen** (tijdelijk, omkeerbaar) of **verwijderen** (definitief). Bij verwijderen verdwijnt de persoon uit de bibliotheek. Is het tijdelijke wachtwoord nog geldig, dan verdwijnt ook de login in Firebase; anders blijft die als ongebruikte login staan (opruimen kan in Firebase → Authentication).
+
+**Leerlingen**
+- **Inkijken**: klas, leerling-ID, kaartje, aantal uitleningen, en de aanmeldcode (op aanvraag).
+- **Wachtwoord**: de leerling meldt zich aan met de QR-code. Het wachtwoord zit in die code. Je kan een nieuwe willekeurige code maken of zelf een wachtwoord kiezen. Druk daarna het kaartje opnieuw af; het oude kaartje werkt niet meer.
+- **Verwijderen**: één leerling of meerdere tegelijk (vink ze aan). Leerlingen met een boek dat nog uit is, blijven staan en worden gemeld.
+
+Een leerkracht beheert leerlingen, uitleningen en boeken. Instellingen, gebruikers, statistieken en schooljaarwissel zijn enkel voor jou.
 
 ## Layout en instellingen
 - **Layout**: kleuren, aantal kolommen en coverbreedte, zichtbare velden en filters, standaardsortering.
@@ -18,7 +31,8 @@ Onder **Beheer → Gebruikers en rollen** maak je leerkrachten of extra beheerde
 - **Reacties eerst goedkeuren** kan je aan- of uitzetten bij de schoolinstellingen.
 
 ## Statistieken en back-up
-- **Statistieken**: meest gelezen boeken, actiefste klassen en leerlingen, uitleningen per maand, boeken die nooit uitgeleend worden. Alles kan naar Excel.
+- **Statistieken** heeft vijf tabbladen: **Overzicht** (cijfers, uitleningen per maand, klassen en leerlingen, nooit uitgeleend), **Meest gelezen boeken** (een coverwand met podium voor de top 3 en een top 20), **Genres**, **Auteurs** (elk een top 20) en **Recent toegevoegd**. Bovenaan filter je op schooljaar, op één of meerdere klassen, op één leerling en op medium. Alles kan naar Excel.
+- **Medium**: elk item is een boek, magazine, strip, DVD of CD. Bij DVD, CD en magazine vul je een barcode of ISSN in (geen ISBN). Online opzoeken werkt enkel voor boeken en strips.
 - **Uitlijsten en back-up**: maak elke maand een back-up (JSON). Bewaar die veilig.
 
 ## Schooljaarwissel

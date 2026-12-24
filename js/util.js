@@ -93,3 +93,15 @@ export async function laadXLSX() {
   await laadScript("vendor/xlsx.full.min.js", () => window.XLSX);
   return window.XLSX;
 }
+
+// Eenvoudig venster (sluit met knop, klik naast het venster of Escape).
+export function venster(titel, ...inhoud) {
+  const sluit = () => { overlay.remove(); document.removeEventListener("keydown", toets); };
+  const toets = (e) => { if (e.key === "Escape") sluit(); };
+  const overlay = h("div", { klas: "overlay", onclick: (e) => { if (e.target === overlay) sluit(); } },
+    h("div", { klas: "dialoog", role: "dialog", "aria-label": titel }, h("h2", {}, titel), inhoud,
+      h("button", { klas: "knop licht", type: "button", onclick: sluit }, "Sluiten")));
+  document.addEventListener("keydown", toets);
+  document.body.append(overlay);
+  return { sluit, element: overlay };
+}

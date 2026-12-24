@@ -1,5 +1,6 @@
 // Zuivere rekenfuncties voor statistieken en herinneringen (getest zonder browser).
 import { schooljaarVan, tijdMs } from "./util.js";
+import { mediumVan } from "./medium.js";
 
 const MAANDEN = ["sep", "okt", "nov", "dec", "jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug"];
 const nl = (a, b) => String(a).localeCompare(String(b), "nl", { numeric: true });
@@ -13,17 +14,27 @@ function tel(map, sleutel, naam, extra = {}) {
   x.n++; map.set(sleutel, x);
 }
 
-export function bereken(loans, boeken, leerlingen, jaar) {
-  const sel = loans.filter(l => tijdMs(l.datumUit) > 0 && (!jaar || jaarVanLening(l) === jaar));
-  const boekMap = new Map(), klasMap = new Map(), leerlingMap = new Map();
+export function bereken(loans, boeken, leerlingen, jaar, filter = {}) {
+  const idx = new Map(boeken.map(b => [b.id, b]));
+  const klassen = new Set(filter.klassen || []);
+  const sel = loans.filter(l => tijdMs(l.datumUit) > 0 && (!jaar || jaarVanLening(l) === jaar)
+    && (!klassen.size || klassen.has(l.klasNaam))
+    && (!filter.leerlingId || l.leerlingId === filter.leerlingId)
+    && (!filter.medium || mediumVan(idx.get(l.boekId)) === filter.medium));
+  const boekMap = new Map(), klasMap = new Map(), leerlingMap = new Map(), genreMap = new Map(), auteurMap = new Map();
   sel.forEach(l => {
-    tel(boekMap, l.boekId, l.boekTitel, { id: l.boekId });
+    const b = idx.get(l.boekId);
+    tel(boekMap, l.boekId, l.boekTitel, { id: l.boekId, coverUrl: b?.coverUrl || "", auteur: b?.auteur || "", medium: mediumVan(b) });
+    if (b) {
+      (b.genres?.length ? b.genres : ["(zonder genre)"]).forEach(g => tel(genreMap, g, g));
+      tel(auteurMap, b.auteur || "(onbekend)", b.auteur || "(onbekend)");
+    }
     if (l.klasNaam) tel(klasMap, l.klasNaam, l.klasNaam);
     if (l.leerlingId !== "anoniem") tel(leerlingMap, l.leerlingId, l.leerlingNaam, { klas: l.klasNaam });
   });
   const aantalPerKlas = new Map();
   leerlingen.forEach(l => aantalPerKlas.set(l.klasNaam, (aantalPerKlas.get(l.klasNaam) || 0) + 1));
-  const klassen = [...klasMap.values()].map(k => ({ ...k, leerlingen: aantalPerKlas.get(k.naam) || 0 }))
+  const klassenLijst = [...klasMap.values()].map(k => ({ ...k, leerlingen: aantalPerKlas.get(k.naam) || 0 }))
     .sort((a, b) => b.n - a.n || nl(a.naam, b.naam));
 
   let perPeriode;
@@ -35,12 +46,14 @@ export function bereken(loans, boeken, leerlingen, jaar) {
     sel.forEach(l => tel(m, jaarVanLening(l), jaarVanLening(l)));
     perPeriode = [...m.values()].sort((a, b) => nl(a.naam, b.naam));
   }
+  const opMedium = (b) => !filter.medium || mediumVan(b) === filter.medium;
   return {
     totaal: sel.length, lezers: leerlingMap.size,
     gemiddeld: leerlingMap.size ? Math.round((sel.length / leerlingMap.size) * 10) / 10 : 0,
-    boeken: top(boekMap, 1e9), klassen,
-    leerlingen: top(leerlingMap, 1e9), perPeriode,
-    nooit: boeken.filter(b => !(b.aantalUitleningen > 0)).sort((a, b) => nl(a.titel, b.titel))
+    boeken: top(boekMap, 1e9), genres: top(genreMap, 1e9), auteurs: top(auteurMap, 1e9),
+    klassen: klassenLijst, leerlingen: top(leerlingMap, 1e9), perPeriode,
+    recent: boeken.filter(opMedium).sort((a, b) => (b._ms || 0) - (a._ms || 0)).slice(0, 100),
+    nooit: boeken.filter(opMedium).filter(b => !(b.aantalUitleningen > 0)).sort((a, b) => nl(a.titel, b.titel))
   };
 }
 

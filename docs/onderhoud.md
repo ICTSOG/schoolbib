@@ -5,7 +5,8 @@ De database heeft gratis limieten per dag (ongeveer 50.000 lezingen en 20.000 sc
 
 ## Elke maand
 - Maak een back-up (**Beheer → Uitlijsten en back-up → JSON**) en bewaar die veilig.
-- Controleer **Beheer → Gebruikers** en schakel vertrekkers uit.
+- Controleer **Beheer → Gebruikers** en verwijder of schakel vertrekkers uit.
+- Verwijderde leerkrachten (die hun wachtwoord zelf wijzigden) laten een ongebruikte login achter in **Firebase → Authentication**. Verwijder die af en toe.
 
 ## Elk schooljaar
 - Voer de **schooljaarwissel** uit na een back-up.

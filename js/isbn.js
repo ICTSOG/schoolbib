@@ -71,7 +71,8 @@ async function googleBooks(varianten, sleutel) {
   if (!v) return null;
   return {
     titel: [v.title, v.subtitle].filter(Boolean).join(": "), auteur: (v.authors || []).join(", "), uitgever: v.publisher || "",
-    samenvatting: schoonHtml(v.description), coverUrl: https(v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail)
+    samenvatting: schoonHtml(v.description), coverUrl: https(v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail),
+    paginas: v.pageCount || "", publicatieDatum: v.publishedDate || ""
   };
 }
 
@@ -84,14 +85,16 @@ async function openLibrary(varianten) {
   let res = d ? {
     titel: [d.title, d.subtitle].filter(Boolean).join(": "), auteur: (d.authors || []).map(a => a.name).join(", "),
     uitgever: (d.publishers || []).map(p => p.name).join(", "), samenvatting: "",
-    coverUrl: d.cover?.medium || d.cover?.large || ""
+    coverUrl: d.cover?.medium || d.cover?.large || "",
+    paginas: d.number_of_pages || "", publicatieDatum: d.publish_date || ""
   } : null;
   if (!res) { // tweede ingang van Open Library: de zoekindex
     for (const v of varianten) {
-      const doc = (await haal(`https://openlibrary.org/search.json?isbn=${v}&fields=title,subtitle,author_name,publisher,cover_i&limit=1`))?.docs?.[0];
+      const doc = (await haal(`https://openlibrary.org/search.json?isbn=${v}&fields=title,subtitle,author_name,publisher,cover_i,number_of_pages_median,first_publish_year&limit=1`))?.docs?.[0];
       if (doc) {
         res = { titel: [doc.title, doc.subtitle].filter(Boolean).join(": "), auteur: (doc.author_name || []).join(", "), uitgever: (doc.publisher || [])[0] || "",
-          samenvatting: "", coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : "" };
+          samenvatting: "", coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : "",
+          paginas: doc.number_of_pages_median || "", publicatieDatum: doc.first_publish_year ? String(doc.first_publish_year) : "" };
         break;
       }
     }
@@ -128,7 +131,7 @@ export const BRONNEN = [
   { naam: "Google Books", zoek: (v, o) => googleBooks(v, o.googleSleutel) },
   { naam: "Open Library", zoek: (v) => openLibrary(v) }
 ];
-const VELDEN = ["titel", "auteur", "uitgever", "samenvatting", "coverUrl"];
+const VELDEN = ["titel", "auteur", "uitgever", "samenvatting", "coverUrl", "paginas", "publicatieDatum"];
 
 // Alle bronnen tegelijk; lege velden van de ene bron worden aangevuld door de andere.
 // Resultaat: { titel, auteur, uitgever, samenvatting, coverUrl, bronnen: [...gevonden], mislukt: [...], geprobeerd: [...], leeg: boolean }

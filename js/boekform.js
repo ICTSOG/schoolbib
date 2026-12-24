@@ -1,6 +1,7 @@
 import { h, splitLijst, uniek, melding, foutTekst } from "./util.js";
 import { schoonIsbn, isbnGeldig, naarIsbn13, zoekIsbn, zoekLinks } from "./isbn.js";
 import { googleBooksKey } from "./firebase.js";
+import { MEDIA, ICOON, heeftIsbn, mediumVan } from "./medium.js";
 import { scanDialoog } from "./scanner.js";
 import { bewaarBoek, laadBoek, laadNotitie } from "./db.js";
 import { coverEl } from "./boeken.js";
@@ -62,13 +63,16 @@ export async function renderForm(root, ctx, id) {
       return;
     }
     vul(f.titel, g.titel); vul(f.auteur, g.auteur); vul(f.uitgever, g.uitgever);
-    vul(f.samenvatting, g.samenvatting); vul(f.coverUrl, g.coverUrl);
+    vul(f.samenvatting, g.samenvatting); vul(f.coverUrl, g.coverUrl); vul(f.paginas, g.paginas); vul(f.publicatieDatum, g.publicatieDatum);
     const mist = [["titel", "titel"], ["auteur", "auteur"], ["uitgever", "uitgever"], ["samenvatting", "samenvatting"], ["coverUrl", "cover"]].filter(([k]) => !g[k]).map(([, t]) => t);
     status.textContent = `Gevonden via ${g.bronnen.join(" en ")}.${mist.length ? ` Ontbreekt nog: ${mist.join(", ")}.` : ""}${probleem} Controleer de gegevens.`;
     if (mist.length) links();
     toonCover();
   }
 
+  f.medium = h("select", {}, MEDIA.map(m => h("option", { value: m, selected: mediumVan(v) === m }, `${ICOON[m]} ${m}`)));
+  f.paginas = h("input", { type: "number", min: 1, max: 20000, waarde: v.paginas ?? "" });
+  tekst("publicatieDatum", v.publicatieDatum, { placeholder: "bv. 2019 of 05/2019", maxlength: 40 });
   tekst("titel", v.titel, { required: true, maxlength: 250 });
   tekst("auteur", v.auteur);
   tekst("isbn", v.isbn, { placeholder: "bv. 9789044834567" });
@@ -112,13 +116,16 @@ export async function renderForm(root, ctx, id) {
   async function bewaar(nogEen) {
     const titel = f.titel.value.trim();
     if (!titel) { melding("Vul een titel in.", "fout"); f.titel.focus(); return; }
+    const medium = f.medium.value, boekachtig = heeftIsbn(medium);
     const ruwIsbn = schoonIsbn(f.isbn.value);
-    if (ruwIsbn && !isbnGeldig(ruwIsbn)) { melding("Het ISBN klopt niet. Controleer de cijfers of laat het leeg.", "fout"); f.isbn.focus(); return; }
+    if (boekachtig && ruwIsbn && !isbnGeldig(ruwIsbn)) { melding("Het ISBN klopt niet. Controleer de cijfers of laat het leeg.", "fout"); f.isbn.focus(); return; }
+    if (!boekachtig && ruwIsbn.length > 20) { melding("Deze barcode is te lang.", "fout"); f.isbn.focus(); return; }
     const cover = f.coverUrl.value.trim();
     if (cover && !/^https:\/\//i.test(cover)) { melding("De coverlink moet met https:// beginnen.", "fout"); f.coverUrl.focus(); return; }
     const aantal = Math.max(1, Math.min(50, parseInt(f.aantal.value, 10) || 1));
     const data = {
-      titel, auteur: f.auteur.value.trim(), isbn: ruwIsbn ? naarIsbn13(ruwIsbn) : "",
+      titel, medium, auteur: f.auteur.value.trim(), isbn: ruwIsbn ? (boekachtig ? naarIsbn13(ruwIsbn) : ruwIsbn) : "",
+      paginas: parseInt(f.paginas.value, 10) > 0 ? parseInt(f.paginas.value, 10) : null, publicatieDatum: f.publicatieDatum.value.trim(),
       coverUrl: cover, uitgever: f.uitgever.value.trim(), samenvatting: f.samenvatting.value.trim(),
       niveau: f.niveau.value.trim(), genres: splitLijst(f.genres.value), themas: splitLijst(f.themas.value),
       trefwoorden: splitLijst(f.trefwoorden.value), standplaats: f.standplaats.value.trim(),
@@ -148,24 +155,33 @@ export async function renderForm(root, ctx, id) {
   }
   acties.push(h("a", { klas: "knop licht", href: id ? `#/boek/${id}` : "#/boeken" }, "Annuleren"));
 
+  const isbnKop = h("h2", {}, "Snel invullen met ISBN");
+  const zoekKnop = h("button", { klas: "knop", type: "button", onclick: () => zoek(f.isbn.value) }, "🔎 Zoek");
+  const pasMedium = () => {
+    const boekachtig = heeftIsbn(f.medium.value);
+    isbnKop.textContent = boekachtig ? "Snel invullen met ISBN" : "Barcode of ISSN (optioneel)";
+    zoekKnop.classList.toggle("verborgen", !boekachtig);
+    f.isbn.placeholder = boekachtig ? "bv. 9789044834567" : "barcode van de DVD, CD of het magazine";
+  };
+  f.medium.addEventListener("change", pasMedium);
   const formulier = h("form", { klas: "formulier", onsubmit: (e) => { e.preventDefault(); bewaar(false); } },
     datalist("dl-niveau", uniek([...AVI, ...waarden("niveau")])),
     datalist("dl-standplaats", waarden("standplaats")),
     h("section", { klas: "isbn-blok" },
-      h("h2", {}, "Snel invullen met ISBN"),
-      h("div", { klas: "isbnrij" }, f.isbn,
-        h("button", { klas: "knop", type: "button", onclick: () => zoek(f.isbn.value) }, "🔎 Zoek"),
+      isbnKop,
+      h("div", { klas: "isbnrij" }, f.isbn, zoekKnop,
         h("button", { klas: "knop oranje", type: "button", onclick: () =>
-          scanDialoog("Houd de streepjescode op de achterkant van het boek voor de camera.", async (code) => {
+          scanDialoog("Houd de streepjescode op de achterkant voor de camera.", async (code) => {
+            if (!heeftIsbn(f.medium.value)) { f.isbn.value = schoonIsbn(code); return true; }
             const s = schoonIsbn(code);
             if (!isbnGeldig(s)) return "Dat is geen ISBN-code. Probeer opnieuw.";
             f.isbn.value = s; zoek(s); return true;
           }) }, "📷 Scan")),
       status, zoekBox, waarschuwing),
-    rijVeld("Titel *", f.titel), rijVeld("Auteur", f.auteur),
+    rijVeld("Medium", f.medium), rijVeld("Titel *", f.titel), rijVeld("Auteur", f.auteur),
     h("div", { klas: "formrij" }, h("label", {}, "Cover (link)", f.coverUrl),
       h("small", {}, "Wordt automatisch ingevuld bij ISBN-zoeken. Je kan ook zelf een https-link plakken."), coverBox),
-    rijVeld("Uitgever", f.uitgever), rijVeld("Samenvatting", f.samenvatting),
+    rijVeld("Uitgever", f.uitgever), rijVeld("Aantal pagina’s", f.paginas), rijVeld("Publicatiedatum", f.publicatieDatum), rijVeld("Samenvatting", f.samenvatting),
     rijVeld("AVI-/leesniveau", f.niveau),
     h("div", { klas: "formrij" }, rijVeld("Genre", f.genres, "Meerdere? Scheid met een komma."), chips(f.genres, waarden("genres"))),
     h("div", { klas: "formrij" }, rijVeld("Thema", f.themas, "Meerdere? Scheid met een komma."), chips(f.themas, waarden("themas"))),
@@ -178,6 +194,7 @@ export async function renderForm(root, ctx, id) {
     h("div", { klas: "acties" }, acties));
 
   root.append(h("a", { klas: "terug", href: id ? `#/boek/${id}` : "#/boeken" }, "← Terug"),
-    h("h1", {}, id ? "Boek bewerken" : "Boek toevoegen"), formulier);
+    h("h1", {}, id ? "Bewerken" : "Toevoegen aan de bibliotheek"), formulier);
+  pasMedium();
   toonCover();
 }

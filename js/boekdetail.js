@@ -1,5 +1,6 @@
 import { h, melding, foutTekst, beschikbaar, sterren, datumTekst, teLaat } from "./util.js";
 import { layoutVan } from "./layout.js";
+import { ICOON, mediumVan, heeftIsbn } from "./medium.js";
 import { scoreVan, scoreTekst, renderBeoordeelBlok, toonReacties } from "./beoordelingen.js";
 import { laadNotitie, laadExemplarenVoorBoek, verwijderBoek } from "./db.js";
 import {
@@ -23,8 +24,10 @@ export async function renderDetail(root, ctx, id) {
 
   const lay = layoutVan(ctx.school).velden, zie = (k) => lay[k] !== false;
   const info = kind
-    ? h("dl", { klas: "info" }, zie("niveau") && rij("Leesniveau", b.niveau), zie("themas") && rij("Thema", b.themas), rij("Waar staat het?", b.standplaats))
-    : h("dl", { klas: "info" }, zie("isbn") && rij("ISBN", b.isbn), zie("uitgever") && rij("Uitgever", b.uitgever), zie("niveau") && rij("Leesniveau", b.niveau),
+    ? h("dl", { klas: "info" }, zie("medium") && rij("Soort", `${ICOON[mediumVan(b)]} ${mediumVan(b)}`), zie("niveau") && rij("Leesniveau", b.niveau), zie("themas") && rij("Thema", b.themas), rij("Waar staat het?", b.standplaats))
+    : h("dl", { klas: "info" }, zie("medium") && rij("Medium", `${ICOON[mediumVan(b)]} ${mediumVan(b)}`),
+      zie("isbn") && rij(heeftIsbn(mediumVan(b)) ? "ISBN" : "Barcode / ISSN", b.isbn), zie("uitgever") && rij("Uitgever", b.uitgever),
+      zie("paginas") && rij("Pagina’s", b.paginas), zie("publicatie") && rij("Publicatiedatum", b.publicatieDatum), rij("Toegevoegd op", datumTekst(new Date(b._ms))), zie("niveau") && rij("Leesniveau", b.niveau),
       zie("genres") && rij("Genre", b.genres), zie("themas") && rij("Thema", b.themas), zie("trefwoorden") && rij("Trefwoorden", b.trefwoorden),
       zie("standplaats") && rij("Standplaats", b.standplaats),
       zie("exemplaren") && rij("Exemplaren", `${beschikbaar(b)} beschikbaar van ${b.aantalExemplaren || 0}`),

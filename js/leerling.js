@@ -57,7 +57,7 @@ export function renderTerugbrengen(root, ctx) {
     h("button", { klas: "knop groen groot", type: "button", onclick: () => scanDialoog("Houd de code op het boek voor de camera.", async (code) => {
       const lenen = (await laadUitleningenLeerling(ctx.profiel, ctx.leerling.id)).filter(l => l.status === "uit");
       const isbn = schoonIsbn(code);
-      const boek = isbnGeldig(isbn) ? ctx.boeken.find(b => b.isbn === naarIsbn13(isbn)) : null;
+      const boek = isbnGeldig(isbn) ? ctx.boeken.find(b => b.isbn === naarIsbn13(isbn)) : ctx.boeken.find(b => b.isbn && b.isbn === isbn);
       const l = lenen.find(x => x.barcode === code || (boek && x.boekId === boek.id));
       if (!l) return "Dit boek heb jij niet geleend. Probeer een ander boek.";
       await meldTerug(l.id);

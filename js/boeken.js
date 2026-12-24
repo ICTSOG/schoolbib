@@ -1,15 +1,16 @@
 import { h, norm, uniek, beschikbaar, sterren } from "./util.js";
 import { layoutVan } from "./layout.js";
+import { MEDIA, ICOON, mediumVan } from "./medium.js";
 import { scoreVan } from "./beoordelingen.js";
 
 const STAP = 48;
 let waarnemer = null; // IntersectionObserver voor oneindig scrollen
 const staat = {
-  init: false, zoek: "", genre: "", thema: "", niveau: "", standplaats: "",
+  init: false, zoek: "", medium: "", genre: "", thema: "", niveau: "", standplaats: "",
   beschik: "", minBeoordeling: 0, sorteer: "titel", weergave: "raster", getoond: STAP
 };
 
-const plaatshouder = (b) => h("div", { klas: "geen-cover" }, h("span", {}, "📖"), h("small", {}, b.titel));
+const plaatshouder = (b) => h("div", { klas: "geen-cover" }, h("span", {}, ICOON[mediumVan(b)]), h("small", {}, b.titel));
 
 // Kleinere coverafbeelding in het raster en de lijst (sneller laden); volledig formaat in het detail.
 export function coverKlein(url) {
@@ -45,6 +46,7 @@ function gefilterd(ctx, boeken) {
   const woorden = norm(staat.zoek).split(/\s+/).filter(Boolean);
   return boeken.filter(b =>
     woorden.every(w => b._zoek.includes(w)) &&
+    (!staat.medium || mediumVan(b) === staat.medium) &&
     (!staat.genre || (b.genres || []).includes(staat.genre)) &&
     (!staat.thema || (b.themas || []).includes(staat.thema)) &&
     (!staat.niveau || b.niveau === staat.niveau) &&
@@ -81,6 +83,7 @@ export function renderOverzicht(root, ctx) {
   const filters = h("details", { klas: "filters", open: window.innerWidth > 760 },
     h("summary", {}, "Filters"),
     h("div", { klas: "filterraster" },
+      select("medium", "Medium", "medium", MEDIA.map(m => [m, `${ICOON[m]} ${m}`])),
       select("genre", "Genre", "genre", eenvoudig(lijstWaarden("genres"))),
       select("thema", "Thema", "thema", eenvoudig(lijstWaarden("themas"))),
       select("niveau", "Leesniveau", "niveau", eenvoudig(lijstWaarden("niveau"))),
@@ -88,7 +91,7 @@ export function renderOverzicht(root, ctx) {
       select("beschik", "Beschikbaarheid", "beschik", [["beschikbaar", "Beschikbaar"], ["uitgeleend", "Uitgeleend"]]),
       select("beoordeling", "Beoordeling", "minBeoordeling", [[3, "★★★ of meer"], [4, "★★★★ of meer"], [5, "★★★★★"]])),
     h("button", { klas: "knop licht klein", type: "button", onclick: () => {
-      Object.assign(staat, { genre: "", thema: "", niveau: "", standplaats: "", beschik: "", minBeoordeling: 0, getoond: STAP });
+      Object.assign(staat, { medium: "", genre: "", thema: "", niveau: "", standplaats: "", beschik: "", minBeoordeling: 0, getoond: STAP });
       root.replaceChildren(); renderOverzicht(root, ctx);
     } }, "Filters wissen"));
 
@@ -108,10 +111,11 @@ export function renderOverzicht(root, ctx) {
   const sterRegel = (b) => { const sc = scoreVan(ctx, b); return sc.gem > 0 ? h("span", { klas: "sterren klein" }, sterren(sc.gem)) : null; };
 
   const kaart = (b) => h("a", { klas: "boekkaart", href: `#/boek/${b.id}` }, coverEl(b), badge(b),
-    h("strong", {}, b.titel), h("span", { klas: "sub" }, b.auteur || ""), sterRegel(b));
+    h("strong", {}, b.titel), h("span", { klas: "sub" }, b.auteur || ""),
+    mediumVan(b) !== "Boek" && h("span", { klas: "mediumtag" }, `${ICOON[mediumVan(b)]} ${mediumVan(b)}`), sterRegel(b));
   const rij = (b) => h("tr", { onclick: () => { location.hash = `#/boek/${b.id}`; } },
     h("td", {}, coverEl(b, "cover mini")), h("td", {}, h("a", { href: `#/boek/${b.id}` }, b.titel), " ", sterRegel(b)),
-    h("td", {}, b.auteur || ""), h("td", {}, b.niveau || ""), h("td", {}, b.standplaats || ""), h("td", {}, badge(b)));
+    h("td", {}, b.auteur || ""), h("td", {}, `${ICOON[mediumVan(b)]} ${mediumVan(b)}`), h("td", {}, b.niveau || ""), h("td", {}, b.standplaats || ""), h("td", {}, badge(b)));
 
   let huidige = [], aantal = 0, container = null, sentinel = null;
   if (waarnemer) waarnemer.disconnect();
@@ -154,7 +158,7 @@ export function renderOverzicht(root, ctx) {
     } else {
       container = h("tbody", {});
       resultaten.append(h("div", { klas: "scroll" }, h("table", { klas: "lijst" },
-        h("thead", {}, h("tr", {}, ["", "Titel", "Auteur", "Niveau", "Standplaats", "Beschikbaar"].map(t => h("th", {}, t)))), container)));
+        h("thead", {}, h("tr", {}, ["", "Titel", "Auteur", "Medium", "Niveau", "Standplaats", "Beschikbaar"].map(t => h("th", {}, t)))), container)));
     }
     voegToe(STAP);
     plaatsSentinel();

@@ -136,3 +136,27 @@ pre.onboarding { white-space: pre-wrap; background: #fff; border: 3px solid var(
 @media print { .offline, #banner { display: none !important; } }
 
 a.chip { text-decoration: none; color: inherit; display: inline-block; }
+
+.mediumtag { font-size: .85rem; color: #555; }
+
+/* statistieken */
+.statfilters { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.statfilters select { width: auto; margin: 0; }
+.klasfilter { position: relative; background: #fff; border: 3px solid var(--rand); border-radius: 14px; padding: .3rem .8rem; }
+.klasfilter summary { cursor: pointer; padding: .3rem 0; font-weight: 700; }
+.klaslijst { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: .1rem .6rem; padding: .4rem 0; max-height: 240px; overflow-y: auto; min-width: 260px; }
+.coverwand { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.coverkaart { position: relative; display: flex; flex-direction: column; gap: .25rem; text-decoration: none; color: inherit; background: #fff; border: 3px solid var(--rand); border-radius: 16px; padding: .5rem; }
+.coverkaart:hover { border-color: var(--blauw); }
+.coverkaart strong { line-height: 1.15; font-size: .95rem; } .coverkaart .aantal { font-weight: 700; color: var(--blauw); font-size: .9rem; }
+.rang { position: absolute; top: -10px; left: -10px; z-index: 2; min-width: 32px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: #6b7280; color: #fff; font-weight: 800; border: 3px solid #fff; }
+.rang1 { background: #e0a800; } .rang2 { background: #8d96a3; } .rang3 { background: #b9733a; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 1rem; margin: 1.2rem 0 1.6rem; flex-wrap: wrap; }
+.podiumplek { width: 170px; } .podiumplek.p1 { width: 220px; } .podiumplek.p1 .coverkaart { border-color: #e0a800; box-shadow: 0 6px 0 #f3d98a; }
+.podiumplek .coverkaart strong { font-size: 1rem; }
+.lijstdetails summary { cursor: pointer; font-weight: 700; margin: .6rem 0; }
+@media (max-width: 640px) { .podiumplek, .podiumplek.p1 { width: 44%; } }
+
+td.knoppen { white-space: nowrap; } td.knoppen .knop { margin: .15rem .2rem .15rem 0; }
+.dialoog { max-height: 90vh; overflow-y: auto; }
+.dialoog h3 { margin: 1rem 0 .3rem; }

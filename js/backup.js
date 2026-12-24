@@ -8,8 +8,8 @@ function rijen(ctx, data) {
   const boek = new Map(data.boeken.map(b => [b.id, b]));
   const velden = ctx.school.velden || [];
   return {
-    Boeken: [["Titel", "Auteur", "ISBN", "Uitgever", "Leesniveau", "Genre", "Thema", "Trefwoorden", "Standplaats", "Exemplaren", "Uitgeleend", "Aantal uitleningen", "Beoordeling personeel", "Samenvatting", "Cover", ...velden.map(v => v.label)],
-      ...data.boeken.sort((a, b) => a.titel.localeCompare(b.titel, "nl")).map(b => [b.titel, b.auteur, b.isbn, b.uitgever, b.niveau, lijst(b.genres), lijst(b.themas), lijst(b.trefwoorden), b.standplaats,
+    Boeken: [["Medium", "Titel", "Auteur", "ISBN / barcode", "Pagina's", "Publicatiedatum", "Toegevoegd", "Uitgever", "Leesniveau", "Genre", "Thema", "Trefwoorden", "Standplaats", "Exemplaren", "Uitgeleend", "Aantal uitleningen", "Beoordeling personeel", "Samenvatting", "Cover", ...velden.map(v => v.label)],
+      ...data.boeken.sort((a, b) => a.titel.localeCompare(b.titel, "nl")).map(b => [b.medium || "Boek", b.titel, b.auteur, b.isbn, b.paginas || "", b.publicatieDatum || "", iso(b.aangemaakt), b.uitgever, b.niveau, lijst(b.genres), lijst(b.themas), lijst(b.trefwoorden), b.standplaats,
         b.aantalExemplaren, b.aantalUitgeleend, b.aantalUitleningen, b.beoordeling || "", b.samenvatting, b.coverUrl, ...velden.map(v => { const w = b.extra?.[v.sleutel]; return typeof w === "boolean" ? (w ? "Ja" : "Nee") : (w ?? ""); })])],
     Exemplaren: [["Titel", "Barcode", "Status"], ...data.exemplaren.map(e => [boek.get(e.boekId)?.titel || "", e.barcode, e.status])],
     Leerlingen: [["Naam", "Klas", "Leerling-ID", "Gearchiveerd", "Laatste klas", "Archief schooljaar"],
